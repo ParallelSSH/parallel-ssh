@@ -21,7 +21,7 @@ from gevent import sleep, spawn, Timeout as GTimeout, joinall
 from gevent.socket import SHUT_RDWR
 from ssh import options
 from ssh.error_codes import SSH_AGAIN
-from ssh.exceptions import EOF
+from ssh.exceptions import EOF, BaseSSHError
 from ssh.key import import_cert_file, copy_cert_to_privkey, \
     import_privkey_base64
 from ssh.session import Session, SSH_READ_PENDING, SSH_WRITE_PENDING
@@ -170,7 +170,7 @@ class SSHClient(BaseSSHClient):
                 return None
         try:
             flags = self.session.userauth_list()
-        except Exception as ex:
+        except BaseSSHError as ex:
             logger.debug("Could not retrieve authentication methods from server - %s", ex)
             return None
         if not isinstance(flags, int) or not flags:

@@ -12,6 +12,9 @@
 
 import unittest
 
+from ssh.exceptions import SSHError
+from ssh2.exceptions import SessionError as SSH2SessionError
+
 from pssh.clients.base.single import BaseSSHClient
 from pssh.clients.native.single import SSHClient as NativeSSHClient
 from pssh.clients.ssh.single import SSHClient as LibSSHClient
@@ -208,7 +211,7 @@ class BrokenListNativeSession(NativeSession):
 
     def userauth_list(self, user):
         self.calls.append('list')
-        raise Exception("list failed")
+        raise SSH2SessionError("list failed")
 
     def userauth_authenticated(self):
         raise Exception("authenticated failed")
@@ -218,7 +221,7 @@ class BrokenListLibSSHSession(LibSSHSession):
 
     def userauth_list(self):
         self.calls.append('list')
-        raise Exception("list failed")
+        raise SSHError("list failed")
 
 
 def _identity_auth_fails():
