@@ -26,7 +26,7 @@ from gevent.pool import Pool
 from gevent.socket import SHUT_RDWR
 from gevent.timeout import Timeout as GTimeout
 from ssh2.error_codes import LIBSSH2_ERROR_EAGAIN
-from ssh2.exceptions import SFTPHandleError, SFTPProtocolError, \
+from ssh2.exceptions import SFTPHandleError, SFTPProtocolError, SSH2Error, \
     Timeout as SSH2Timeout
 from ssh2.session import Session, LIBSSH2_SESSION_BLOCK_INBOUND, LIBSSH2_SESSION_BLOCK_OUTBOUND, LIBSSH2_FLAG_COMPRESS
 from ssh2.sftp import LIBSSH2_FXF_READ, LIBSSH2_FXF_CREAT, LIBSSH2_FXF_WRITE, \
@@ -323,6 +323,28 @@ class SSHClient(BaseSSHClient):
 
     def _agent_auth(self):
         self.session.agent_auth(self.user)
+
+    def _auth_methods(self):
+        try:
+            methods = self.session.userauth_list(self.user)
+        except SSH2Error as ex:
+            logger.debug("Could not retrieve authentication methods from server - %s", ex)
+            return None
+        if not isinstance(methods, (list, tuple)):
+            return None
+        methods = {str(method).strip() for method in methods if str(method).strip()}
+        return methods or None
+
+    def _authenticated(self):
+        try:
+            return self.session.userauth_authenticated() is True
+        except Exception:
+            return False
+
+    def _password_auth_methods(self):
+        if self.keyboard_interactive:
+            return ('keyboard-interactive',)
+        return ('password',)
 
     def _pkey_from_memory(self, pkey_data):
         self.session.userauth_publickey_frommemory(
