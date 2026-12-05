@@ -544,18 +544,31 @@ class SSHClient(BaseSSHClient):
                 logger.error(msg, remote_file, ex)
                 raise SFTPIOError(msg, remote_file, ex)
 
-    def mkdir(self, sftp, directory):
+    def mkdir(self, sftp=None, directory=None):
         """Make directory via SFTP channel.
 
         Parent paths in the directory are created if they do not exist.
 
-        :param sftp: SFTP client object
+        :param sftp: (Optional) SFTP client object. An SFTP channel is
+          created for the duration of this call when not provided.
         :type sftp: :py:class:`ssh2.sftp.SFTP`
         :param directory: Remote directory to create
         :type directory: str
 
         Catches and logs at error level remote IOErrors on creating directory.
+
+        :raises: :py:class:`TypeError` when no directory is given
+        :raises: :py:class:`pssh.exceptions.SFTPError` on SFTP initialisation
+          errors
         """
+        # Both mkdir(directory) and the historical mkdir(sftp, directory) are
+        # supported: an SFTP channel is never a string, so the two forms cannot
+        # be confused.
+        if directory is None and isinstance(sftp, str):
+            sftp, directory = None, sftp
+        if directory is None:
+            raise TypeError("mkdir() missing required argument: 'directory'")
+        sftp = self._make_sftp() if sftp is None else sftp
         _paths_to_create = deque()
         for d in directory.split('/'):
             if not d:

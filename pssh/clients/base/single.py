@@ -659,7 +659,7 @@ class BaseSSHClient(PollMixIn):
     def sftp_put(self, sftp, local_file, remote_file):
         raise NotImplementedError
 
-    def mkdir(self, sftp, directory):
+    def mkdir(self, sftp=None, directory=None):
         raise NotImplementedError
 
     def _copy_dir(self, local_dir, remote_dir, sftp):
