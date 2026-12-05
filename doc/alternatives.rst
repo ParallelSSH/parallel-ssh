@@ -14,7 +14,7 @@ Pure Python code, while having native extensions as dependencies, with poor perf
 
 It does not support non-blocking mode, so to make it non-blocking monkey patching must be used which affects all other uses of the Python standard library.
 
-Based on its use in historical ``parallel-ssh`` releases as well as `performance testing <https://parallel-ssh.org/post/parallel-ssh-libssh2>`_, paramiko is very far from being mature enough to be used.
+Based on its use in historical ``parallel-ssh`` releases as well as `performance testing <https://web.archive.org/web/20260219030333/https://parallel-ssh.org/post/parallel-ssh-libssh2/>`_, paramiko is very far from being mature enough to be used.
 
 This is why ``parallel-ssh`` has moved away from paramiko entirely since ``2.0.0`` where it was dropped as a dependency.
 
@@ -41,7 +41,7 @@ A configuration management and automation tool that makes use of SSH remote comm
 
 Similarly to Fabric, uses threads for parallelisation and suffers from the poor scaling that this model offers.
 
-See `The State of Python SSH Libraries <https://parallel-ssh.org/post/ssh2-python/>`_ for what to expect from scaling SSH with threads, as compared `to non-blocking I/O <https://parallel-ssh.org/post/parallel-ssh-libssh2/>`_ with ``parallel-ssh``.
+See `The State of Python SSH Libraries <https://web.archive.org/web/20261111131445/https://parallel-ssh.org/post/ssh2-python/>`_ for what to expect from scaling SSH with threads, as compared `to non-blocking I/O <https://web.archive.org/web/20260219030333/https://parallel-ssh.org/post/parallel-ssh-libssh2/>`_ with ``parallel-ssh``.
 
 Again similar to Fabric, its intended and documented use is interactive via command line rather than library API based. It may, however, be an option if Ansible is already being used for automation purposes with existing playbooks, the number of hosts is small, and when the use case is interactive via command line.
 
@@ -54,7 +54,7 @@ Bindings for ``libssh2`` C library. Used by ``parallel-ssh`` as of ``1.2.0`` and
 
 Does not do parallelisation out of the box but can be made parallel via Python's ``threading`` library relatively easily and as it is a wrapper to a native library that releases Python's GIL, can scale to multiple cores.
 
-``parallel-ssh`` uses ``ssh2-python`` in its native non-blocking mode with event loop and co-operative sockets provided by ``gevent`` for an extremely high performance library without the side-effects of monkey patching - see `benchmarks <https://parallel-ssh.org/post/parallel-ssh-libssh2>`_.
+``parallel-ssh`` uses ``ssh2-python`` in its native non-blocking mode with event loop and co-operative sockets provided by ``gevent`` for an extremely high performance library without the side-effects of monkey patching - see `benchmarks <https://web.archive.org/web/20260219030333/https://parallel-ssh.org/post/parallel-ssh-libssh2/>`_.
 
 In addition, ``parallel-ssh`` uses native threads to offload CPU bound tasks like authentication in order to scale to multiple cores while still remaining non-blocking for network I/O.
 

@@ -108,7 +108,7 @@ Native clients
 
 The default client in ``parallel-ssh`` is a native client based on ``ssh2-python`` - ``libssh2`` C library - which offers much greater performance and reduced overhead compared to other Python SSH libraries.
 
-See `this post <https://parallel-ssh.org/post/parallel-ssh-libssh2>`_ for a performance comparison of different Python SSH libraries.
+See `this post <https://web.archive.org/web/20260219030333/https://parallel-ssh.org/post/parallel-ssh-libssh2/>`_ for a performance comparison of different Python SSH libraries.
 
 Alternative clients based on ``ssh-python`` (``libssh``) are also available under ``pssh.clients.ssh``. See `client documentation <https://parallel-ssh.readthedocs.io/en/latest/clients.html>`_ for a feature comparison of the available clients in the library.
 
@@ -138,7 +138,7 @@ These low level libraries are far better placed to provide the maturity, stabili
 
 ``parallel-ssh`` provides easy to use SSH clients that hide the complexity, while offering stability and native code levels of performance and as well as the ability to scale to hundreds or more concurrent hosts.
 
-See `alternatives <https://parallel-ssh.readthedocs.io/en/latest/alternatives.html>`_ for a more complete comparison of alternative SSH libraries, as well as `performance comparisons <https://parallel-ssh.org/post/parallel-ssh-libssh2>`_ mentioned previously.
+See `alternatives <https://parallel-ssh.readthedocs.io/en/latest/alternatives.html>`_ for a more complete comparison of alternative SSH libraries, as well as `performance comparisons <https://web.archive.org/web/20260219030333/https://parallel-ssh.org/post/parallel-ssh-libssh2/>`_ mentioned previously.
 
 
 *************************************
