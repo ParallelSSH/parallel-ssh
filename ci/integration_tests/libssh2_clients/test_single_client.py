@@ -721,6 +721,18 @@ class SSH2ClientTest(SSH2TestCase):
                 except Exception:
                     pass
 
+    def test_sftp_mkdir_without_channel(self):
+        # #394 - a channel is created for the call when none is supplied.
+        remote_dir = '/tmp/dir_no_channel/dir1/dir2'
+        try:
+            self.client.mkdir(remote_dir)
+            self.assertTrue(os.path.isdir(remote_dir))
+        finally:
+            try:
+                shutil.rmtree('/tmp/dir_no_channel')
+            except Exception:
+                pass
+
     def test_scp_recv_large_file(self):
         cur_dir = os.path.dirname(__file__)
         file_name = 'file1'
