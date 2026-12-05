@@ -50,7 +50,7 @@ ssh2-python (libssh2)
 
 The default client in ``parallel-ssh`` is based on `ssh2-python` (`libssh2`). It is a native client, offering C level performance with an easy to use Python API.
 
-See `this post <https://parallel-ssh.org/post/parallel-ssh-libssh2>`_ for a performance comparison of the available clients in the `1.x.x` series.
+See `this post <https://web.archive.org/web/20260219030333/https://parallel-ssh.org/post/parallel-ssh-libssh2/>`_ for a performance comparison of the available clients in the `1.x.x` series.
 
 
 .. code-block:: python
