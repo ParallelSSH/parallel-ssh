@@ -19,6 +19,6 @@ cmd = client.copy_file('file_copy', '/tmp/file_copy')
 joinall(cmd, raise_error=True)
 taken = datetime.now() - now
 rate = mb_size / taken.total_seconds()
-print("File size %sMB transfered in %s, transfer rate %s MB/s" % (mb_size, taken, rate))
+print("File size %sMB transferred in %s, transfer rate %s MB/s" % (mb_size, taken, rate))
 os.unlink('file_copy')
 os.unlink('/tmp/file_copy')

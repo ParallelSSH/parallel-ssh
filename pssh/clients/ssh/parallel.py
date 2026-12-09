@@ -79,7 +79,7 @@ class ParallelSSHClient(BaseParallelSSHClient):
 
           Defaults to OS default - usually 60 seconds.
 
-          Parallel functions like `run_command` and `join` have a cummulative
+          Parallel functions like `run_command` and `join` have a cumulative
           timeout setting that is separate to and
           not affected by `self.timeout`.
         :type timeout: int or float

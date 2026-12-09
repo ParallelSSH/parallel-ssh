@@ -467,7 +467,7 @@ class SSHClient(BaseSSHClient):
         try:
             self.eagain(sftp.mkdir, directory, mode)
         except SFTPProtocolError as error:
-            msg = "Error occured creating directory %s on host %s - %s"
+            msg = "Error occurred creating directory %s on host %s - %s"
             logger.error(msg, directory, self.host, error)
             raise SFTPIOError(msg, directory, self.host, error)
         logger.debug("Created remote directory %s", directory)
