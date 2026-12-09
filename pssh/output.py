@@ -85,7 +85,7 @@ class HostOutput(object):
         :param fully_qualified_command: The fully qualified command after any per-host argument substitution and
           including command string substitution required for executing via sudo or user-switching via 'su -c', using
           any specified shell on `run_command` *and* conversion to bytes via provided encoding.
-          The fully_qualified_command is therefor a bytes object that can be saved or otherwise used anywhere bytes can
+          The fully_qualified_command is therefore a bytes object that can be saved or otherwise used anywhere bytes can
           be used without conversion.
           Use `fully_qualified_command.decode(encoding)` to decode with the encoding used for the equivalent host
           output object.

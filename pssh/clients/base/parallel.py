@@ -338,7 +338,7 @@ class BaseParallelSSHClient(object):
         :type consume_output: bool
         :param timeout: Timeout in seconds if **all** remote commands are not
           yet finished.
-          This function's timeout is for all commands in total and will therefor
+          This function's timeout is for all commands in total and will therefore
           be affected by pool size and total number of concurrent commands in
           self.pool.
           Since self.timeout is passed onto each individual SSH session it is
