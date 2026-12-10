@@ -19,13 +19,17 @@ import base64
 import hashlib
 import hmac
 import os
+import struct
 import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 
 from pssh.config import HostConfig
 from pssh.exceptions import HostKeyVerificationError
-from pssh.hostkeys import key_fingerprint, key_type_from_blob, verify_host_key
+from pssh.hostkeys import (
+    _line_matches_host, _match_hashed, _parse_line,
+    key_fingerprint, key_type_from_blob, verify_host_key,
+)
 
 # Real OpenSSH public key blobs generated for this test suite.
 ED25519_KEY = (
@@ -231,6 +235,50 @@ class HostKeysTest(unittest.TestCase):
         with patch.object(parallel, 'SSHClient') as ssh_client:
             client._make_ssh_client('host.example.com', client._get_host_config(0), None)
         self.assertEqual('/global', ssh_client.call_args.kwargs['known_hosts'])
+
+    def test_malformed_hashed_entry_is_not_a_match(self):
+        self.assertFalse(_match_hashed('|1|onlythree', 'host.example.com'))
+        self.assertFalse(_match_hashed('|2|c2FsdA==|aGFzaA==', 'host.example.com'))
+
+    def test_hashed_entry_with_invalid_base64(self):
+        self.assertFalse(_match_hashed('|1|a|aGFzaA==', 'host.example.com'))
+
+    def test_empty_host_pattern_is_skipped(self):
+        self.assertTrue(
+            _line_matches_host(
+                'host.example.com,,other.example.com', 'host.example.com', 22))
+
+    def test_malformed_line_is_ignored(self):
+        self.assertIsNone(_parse_line('host.example.com ssh-ed25519'))
+        self.assertIsNone(_parse_line('@revoked'))
+
+    def test_key_type_from_invalid_base64(self):
+        self.assertEqual('unknown', key_type_from_blob('a'))
+
+    def test_key_type_from_short_blob(self):
+        blob = base64.b64encode(b'\x00\x00').decode('ascii')
+        self.assertEqual('unknown', key_type_from_blob(blob))
+
+    def test_key_type_from_invalid_length(self):
+        blob = base64.b64encode(
+            struct.pack('>I', 10) + b'ssh').decode('ascii')
+        self.assertEqual('unknown', key_type_from_blob(blob))
+
+    def test_key_fingerprint_from_invalid_base64(self):
+        self.assertEqual('unknown', key_fingerprint('a'))
+
+    def test_verify_accepts_bytes_key(self):
+        path = self._write('host.example.com ssh-ed25519 %s' % ED25519_KEY)
+        self.assertTrue(
+            verify_host_key(
+                'host.example.com', 22, ED25519_KEY.encode('ascii'), path))
+
+    def test_revoked_entry_with_different_key_is_skipped(self):
+        path = self._write(
+            '@revoked host.example.com ssh-rsa %s' % RSA_KEY,
+            'host.example.com ssh-ed25519 %s' % ED25519_KEY)
+        self.assertTrue(
+            verify_host_key('host.example.com', 22, ED25519_KEY, path))
 
 
 if __name__ == '__main__':
