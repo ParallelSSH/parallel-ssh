@@ -10,6 +10,9 @@ Changes
 * All local file operations now use a thread pool to improve local file I/O performance. This includes loading private
   key files from a local file path, identity authentication using local files as well as SFTP read/write operations on
   local files.
+* Added ``kex_algorithms``, ``encryption_algorithms``, ``mac_algorithms`` and ``hostkey_algorithms`` client and
+  ``HostConfig`` options for selecting and ordering SSH algorithms on both the native and libssh clients. Each
+  accepts a comma separated string or a sequence of names; unset options keep the backend defaults.
 
 
 2.16.0

@@ -25,6 +25,7 @@ from gevent.hub import Hub
 from gevent.fileobject import FileObjectThread
 
 from ..common import _validate_pkey_path, _validate_pkey, _validate_api
+from ...algorithms import validate_algorithms
 from ...config import HostConfig
 from ...constants import DEFAULT_RETRIES, RETRY_DELAY
 from ...exceptions import HostArgumentError, Timeout, ShellError, HostConfigError
@@ -59,6 +60,10 @@ class BaseParallelSSHClient(object):
                  compress=False,
                  keyboard_interactive=False,
                  _auth_thread_pool=True,
+                 kex_algorithms=None,
+                 encryption_algorithms=None,
+                 mac_algorithms=None,
+                 hostkey_algorithms=None,
                  ):
         self.allow_agent = allow_agent
         self.pool_size = pool_size
@@ -91,6 +96,14 @@ class BaseParallelSSHClient(object):
         self.gssapi_delegate_credentials = gssapi_delegate_credentials
         self.compress = compress
         self.keyboard_interactive = keyboard_interactive
+        self.kex_algorithms = validate_algorithms(
+            'kex_algorithms', kex_algorithms)
+        self.encryption_algorithms = validate_algorithms(
+            'encryption_algorithms', encryption_algorithms)
+        self.mac_algorithms = validate_algorithms(
+            'mac_algorithms', mac_algorithms)
+        self.hostkey_algorithms = validate_algorithms(
+            'hostkey_algorithms', hostkey_algorithms)
         _validate_api(self.keyboard_interactive, self.password)
         self._auth_thread_pool = _auth_thread_pool
         self._check_host_config()

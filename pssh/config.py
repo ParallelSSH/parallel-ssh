@@ -18,6 +18,7 @@
 
 """Host specific configuration."""
 
+from .algorithms import validate_algorithms
 from .exceptions import InvalidAPIUseError
 
 
@@ -32,6 +33,8 @@ class HostConfig(object):
                  'keepalive_seconds', 'ipv6_only', 'cert_file', 'auth_thread_pool', 'gssapi_auth',
                  'gssapi_server_identity', 'gssapi_client_identity', 'gssapi_delegate_credentials',
                  'forward_ssh_agent', 'compress', 'keyboard_interactive',
+                 'kex_algorithms', 'encryption_algorithms', 'mac_algorithms',
+                 'hostkey_algorithms',
                  )
 
     def __init__(self, user=None, port=None, password=None, private_key=None,
@@ -50,6 +53,10 @@ class HostConfig(object):
                  forward_ssh_agent=False,
                  compress=False,
                  keyboard_interactive=False,
+                 kex_algorithms=None,
+                 encryption_algorithms=None,
+                 mac_algorithms=None,
+                 hostkey_algorithms=None,
                  ):
         """
         :param user: Username to login as.
@@ -109,6 +116,20 @@ class HostConfig(object):
           password. An `InvalidAPIUse` error is raised when keyboard_interactive is enabled without a provided password.
           Defaults to off.
         :type keyboard_interactive: bool
+        :param kex_algorithms: Key exchange algorithms to use, in preference
+          order. Accepts a comma separated string or a sequence of strings.
+        :type kex_algorithms: str or list(str)
+        :param encryption_algorithms: Encryption algorithms to use, in
+          preference order. Accepts a comma separated string or a sequence of
+          strings.
+        :type encryption_algorithms: str or list(str)
+        :param mac_algorithms: Message authentication algorithms to use, in
+          preference order. Accepts a comma separated string or a sequence of
+          strings.
+        :type mac_algorithms: str or list(str)
+        :param hostkey_algorithms: Host key algorithms to use, in preference
+          order. Accepts a comma separated string or a sequence of strings.
+        :type hostkey_algorithms: str or list(str)
 
         :raises: :py:class:`pssh.exceptions.InvalidAPIUseError` when `keyboard_interactive=True` with no password
           provided.
@@ -139,6 +160,14 @@ class HostConfig(object):
         self.gssapi_delegate_credentials = gssapi_delegate_credentials
         self.compress = compress
         self.keyboard_interactive = keyboard_interactive
+        self.kex_algorithms = validate_algorithms(
+            'kex_algorithms', kex_algorithms)
+        self.encryption_algorithms = validate_algorithms(
+            'encryption_algorithms', encryption_algorithms)
+        self.mac_algorithms = validate_algorithms(
+            'mac_algorithms', mac_algorithms)
+        self.hostkey_algorithms = validate_algorithms(
+            'hostkey_algorithms', hostkey_algorithms)
         if self.keyboard_interactive and not self.password:
             raise InvalidAPIUseError("Keyboard interactive authentication is enabled but no password is provided")
         self._sanity_checks()

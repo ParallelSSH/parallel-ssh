@@ -28,7 +28,12 @@ from gevent.timeout import Timeout as GTimeout
 from ssh2.error_codes import LIBSSH2_ERROR_EAGAIN
 from ssh2.exceptions import SFTPHandleError, SFTPProtocolError, \
     Timeout as SSH2Timeout
-from ssh2.session import Session, LIBSSH2_SESSION_BLOCK_INBOUND, LIBSSH2_SESSION_BLOCK_OUTBOUND, LIBSSH2_FLAG_COMPRESS
+from ssh2.session import (
+    Session, LIBSSH2_SESSION_BLOCK_INBOUND, LIBSSH2_SESSION_BLOCK_OUTBOUND,
+    LIBSSH2_FLAG_COMPRESS, LIBSSH2_METHOD_KEX, LIBSSH2_METHOD_CRYPT_CS,
+    LIBSSH2_METHOD_CRYPT_SC, LIBSSH2_METHOD_MAC_CS, LIBSSH2_METHOD_MAC_SC,
+    LIBSSH2_METHOD_HOSTKEY,
+)
 from ssh2.sftp import LIBSSH2_FXF_READ, LIBSSH2_FXF_CREAT, LIBSSH2_FXF_WRITE, \
     LIBSSH2_FXF_TRUNC, LIBSSH2_SFTP_S_IRUSR, LIBSSH2_SFTP_S_IRGRP, \
     LIBSSH2_SFTP_S_IWUSR, LIBSSH2_SFTP_S_IXUSR, LIBSSH2_SFTP_S_IROTH, \
@@ -113,6 +118,10 @@ class SSHClient(BaseSSHClient):
                  ipv6_only=False,
                  compress=False,
                  keyboard_interactive=False,
+                 kex_algorithms=None,
+                 encryption_algorithms=None,
+                 mac_algorithms=None,
+                 hostkey_algorithms=None,
                  ):
         """
         :param host: Host name or IP to connect to.
@@ -167,6 +176,20 @@ class SSHClient(BaseSSHClient):
           password. An `InvalidAPIUse` error is raised when keyboard_interactive is enabled without a provided password.
           Defaults to off.
         :type keyboard_interactive: bool
+        :param kex_algorithms: Key exchange algorithms to use, in preference
+          order. Accepts a comma separated string or a sequence of strings.
+        :type kex_algorithms: str or list(str)
+        :param encryption_algorithms: Encryption algorithms to use, in
+          preference order. Accepts a comma separated string or a sequence of
+          strings.
+        :type encryption_algorithms: str or list(str)
+        :param mac_algorithms: Message authentication algorithms to use, in
+          preference order. Accepts a comma separated string or a sequence of
+          strings.
+        :type mac_algorithms: str or list(str)
+        :param hostkey_algorithms: Host key algorithms to use, in preference
+          order. Accepts a comma separated string or a sequence of strings.
+        :type hostkey_algorithms: str or list(str)
 
         :raises: :py:class:`pssh.exceptions.PKeyFileError` on errors finding
           provided private key.
@@ -195,6 +218,10 @@ class SSHClient(BaseSSHClient):
                 identity_auth=identity_auth,
                 compress=compress,
                 keyboard_interactive=keyboard_interactive,
+                kex_algorithms=kex_algorithms,
+                encryption_algorithms=encryption_algorithms,
+                mac_algorithms=mac_algorithms,
+                hostkey_algorithms=hostkey_algorithms,
             )
             proxy_host = '127.0.0.1'
         self._chan_stdout_lock = RLock()
@@ -209,6 +236,10 @@ class SSHClient(BaseSSHClient):
             ipv6_only=ipv6_only,
             compress=compress,
             keyboard_interactive=keyboard_interactive,
+            kex_algorithms=kex_algorithms,
+            encryption_algorithms=encryption_algorithms,
+            mac_algorithms=mac_algorithms,
+            hostkey_algorithms=hostkey_algorithms,
         )
 
     def _shell(self, channel):
@@ -224,6 +255,10 @@ class SSHClient(BaseSSHClient):
                        identity_auth=True,
                        compress=False,
                        keyboard_interactive=False,
+                       kex_algorithms=None,
+                       encryption_algorithms=None,
+                       mac_algorithms=None,
+                       hostkey_algorithms=None,
                        ):
         assert isinstance(self.port, int)
         try:
@@ -236,6 +271,10 @@ class SSHClient(BaseSSHClient):
                 keepalive_seconds=keepalive_seconds,
                 compress=compress,
                 keyboard_interactive=keyboard_interactive,
+                kex_algorithms=kex_algorithms,
+                encryption_algorithms=encryption_algorithms,
+                mac_algorithms=mac_algorithms,
+                hostkey_algorithms=hostkey_algorithms,
                 _auth_thread_pool=False)
         except Exception as ex:
             msg = "Proxy authentication failed. " \
@@ -287,8 +326,22 @@ class SSHClient(BaseSSHClient):
         # Configure keepalives without a reply.
         self.session.keepalive_config(False, self.keepalive_seconds)
 
+    def _set_algorithm_preferences(self):
+        preferences = (
+            (LIBSSH2_METHOD_KEX, self.kex_algorithms),
+            (LIBSSH2_METHOD_CRYPT_CS, self.encryption_algorithms),
+            (LIBSSH2_METHOD_CRYPT_SC, self.encryption_algorithms),
+            (LIBSSH2_METHOD_MAC_CS, self.mac_algorithms),
+            (LIBSSH2_METHOD_MAC_SC, self.mac_algorithms),
+            (LIBSSH2_METHOD_HOSTKEY, self.hostkey_algorithms),
+        )
+        for method, algorithms in preferences:
+            if algorithms:
+                self.session.method_pref(method, ','.join(algorithms))
+
     def _init_session(self, retries=1):
         self.session = Session()
+        self._set_algorithm_preferences()
         if self.compress:
             self.session.flag(LIBSSH2_FLAG_COMPRESS)
 

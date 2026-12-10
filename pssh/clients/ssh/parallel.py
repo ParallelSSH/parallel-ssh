@@ -41,6 +41,10 @@ class ParallelSSHClient(BaseParallelSSHClient):
                  identity_auth=True,
                  ipv6_only=False,
                  compress=False,
+                 kex_algorithms=None,
+                 encryption_algorithms=None,
+                 mac_algorithms=None,
+                 hostkey_algorithms=None,
                  ):
         """
         :param hosts: Hosts to connect to
@@ -117,6 +121,20 @@ class ParallelSSHClient(BaseParallelSSHClient):
         :type ipv6_only: bool
         :param compress: Enable/Disable compression on the client. Defaults to off.
         :type compress: bool
+        :param kex_algorithms: Key exchange algorithms to use, in preference
+          order. Accepts a comma separated string or a sequence of strings.
+        :type kex_algorithms: str or list(str)
+        :param encryption_algorithms: Encryption algorithms to use, in
+          preference order. Accepts a comma separated string or a sequence of
+          strings.
+        :type encryption_algorithms: str or list(str)
+        :param mac_algorithms: Message authentication algorithms to use, in
+          preference order. Accepts a comma separated string or a sequence of
+          strings.
+        :type mac_algorithms: str or list(str)
+        :param hostkey_algorithms: Host key algorithms to use, in preference
+          order. Accepts a comma separated string or a sequence of strings.
+        :type hostkey_algorithms: str or list(str)
 
         :raises: :py:class:`pssh.exceptions.PKeyFileError` on errors finding
           provided private key.
@@ -129,6 +147,10 @@ class ParallelSSHClient(BaseParallelSSHClient):
             identity_auth=identity_auth,
             ipv6_only=ipv6_only,
             compress=compress,
+            kex_algorithms=kex_algorithms,
+            encryption_algorithms=encryption_algorithms,
+            mac_algorithms=mac_algorithms,
+            hostkey_algorithms=hostkey_algorithms,
         )
         self.pkey = _validate_pkey(pkey)
         self.cert_file = _validate_pkey_path(cert_file)
@@ -233,5 +255,18 @@ class ParallelSSHClient(BaseParallelSSHClient):
             gssapi_delegate_credentials=self.gssapi_delegate_credentials,
             cert_file=cfg.cert_file,
             compress=cfg.compress or self.compress,
+            kex_algorithms=(
+                cfg.kex_algorithms if cfg.kex_algorithms is not None
+                else self.kex_algorithms),
+            encryption_algorithms=(
+                cfg.encryption_algorithms
+                if cfg.encryption_algorithms is not None
+                else self.encryption_algorithms),
+            mac_algorithms=(
+                cfg.mac_algorithms if cfg.mac_algorithms is not None
+                else self.mac_algorithms),
+            hostkey_algorithms=(
+                cfg.hostkey_algorithms if cfg.hostkey_algorithms is not None
+                else self.hostkey_algorithms),
         )
         return _client

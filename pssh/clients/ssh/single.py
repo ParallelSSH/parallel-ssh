@@ -52,7 +52,11 @@ class SSHClient(BaseSSHClient):
                  gssapi_delegate_credentials=False,
                  ipv6_only=False,
                  compress=False,
-                 _auth_thread_pool=True):
+                 _auth_thread_pool=True,
+                 kex_algorithms=None,
+                 encryption_algorithms=None,
+                 mac_algorithms=None,
+                 hostkey_algorithms=None):
         """:param host: Host name or IP to connect to.
         :type host: str
         :param user: User to connect as. Defaults to logged in user.
@@ -111,6 +115,20 @@ class SSHClient(BaseSSHClient):
         :type ipv6_only: bool
         :param compress: Enable/Disable compression on the client. Defaults to off.
         :type compress: bool
+        :param kex_algorithms: Key exchange algorithms to use, in preference
+          order. Accepts a comma separated string or a sequence of strings.
+        :type kex_algorithms: str or list(str)
+        :param encryption_algorithms: Encryption algorithms to use, in
+          preference order. Accepts a comma separated string or a sequence of
+          strings.
+        :type encryption_algorithms: str or list(str)
+        :param mac_algorithms: Message authentication algorithms to use, in
+          preference order. Accepts a comma separated string or a sequence of
+          strings.
+        :type mac_algorithms: str or list(str)
+        :param hostkey_algorithms: Host key algorithms to use, in preference
+          order. Accepts a comma separated string or a sequence of strings.
+        :type hostkey_algorithms: str or list(str)
 
         :raises: :py:class:`pssh.exceptions.PKeyFileError` on errors finding
           provided private key.
@@ -129,6 +147,10 @@ class SSHClient(BaseSSHClient):
             identity_auth=identity_auth,
             ipv6_only=ipv6_only,
             compress=compress,
+            kex_algorithms=kex_algorithms,
+            encryption_algorithms=encryption_algorithms,
+            mac_algorithms=mac_algorithms,
+            hostkey_algorithms=hostkey_algorithms,
         )
 
     def _disconnect(self):
@@ -154,6 +176,7 @@ class SSHClient(BaseSSHClient):
         logger.debug("Starting new session for %s@%s:%s",
                      self.user, self.host, self.port)
         self.session = Session()
+        self._set_algorithm_preferences()
         self.session.options_set(options.USER, self.user)
         self.session.options_set(options.HOST, self.host)
         if self.compress:
@@ -178,6 +201,19 @@ class SSHClient(BaseSSHClient):
             msg = "Error connecting to host %s:%s - %s"
             logger.error(msg, self.host, self.port, ex)
             raise ex
+
+    def _set_algorithm_preferences(self):
+        preferences = (
+            (options.KEY_EXCHANGE, self.kex_algorithms),
+            (options.CIPHERS_C_S, self.encryption_algorithms),
+            (options.CIPHERS_S_C, self.encryption_algorithms),
+            (options.HMAC_C_S, self.mac_algorithms),
+            (options.HMAC_S_C, self.mac_algorithms),
+            (options.HOSTKEYS, self.hostkey_algorithms),
+        )
+        for option, algorithms in preferences:
+            if algorithms:
+                self.session.options_set(option, ','.join(algorithms))
 
     def _session_connect(self):
         self.session.connect()
