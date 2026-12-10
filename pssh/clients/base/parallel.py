@@ -59,6 +59,7 @@ class BaseParallelSSHClient(object):
                  compress=False,
                  keyboard_interactive=False,
                  _auth_thread_pool=True,
+                 known_hosts=None,
                  ):
         self.allow_agent = allow_agent
         self.pool_size = pool_size
@@ -91,6 +92,7 @@ class BaseParallelSSHClient(object):
         self.gssapi_delegate_credentials = gssapi_delegate_credentials
         self.compress = compress
         self.keyboard_interactive = keyboard_interactive
+        self.known_hosts = known_hosts
         _validate_api(self.keyboard_interactive, self.password)
         self._auth_thread_pool = _auth_thread_pool
         self._check_host_config()
@@ -282,6 +284,7 @@ class BaseParallelSSHClient(object):
                 gssapi_server_identity=self.gssapi_server_identity,
                 gssapi_client_identity=self.gssapi_client_identity,
                 gssapi_delegate_credentials=self.gssapi_delegate_credentials,
+                known_hosts=self.known_hosts,
             )
             return config
         config = self.host_config[host_i]

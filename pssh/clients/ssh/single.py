@@ -52,7 +52,8 @@ class SSHClient(BaseSSHClient):
                  gssapi_delegate_credentials=False,
                  ipv6_only=False,
                  compress=False,
-                 _auth_thread_pool=True):
+                 _auth_thread_pool=True,
+                 known_hosts=None):
         """:param host: Host name or IP to connect to.
         :type host: str
         :param user: User to connect as. Defaults to logged in user.
@@ -111,6 +112,10 @@ class SSHClient(BaseSSHClient):
         :type ipv6_only: bool
         :param compress: Enable/Disable compression on the client. Defaults to off.
         :type compress: bool
+        :param known_hosts: Verify the server host key against this OpenSSH
+          ``known_hosts`` file before authenticating. Set to ``True`` to use
+          ``~/.ssh/known_hosts``. Disabled by default.
+        :type known_hosts: str, bytes, os.PathLike or bool
 
         :raises: :py:class:`pssh.exceptions.PKeyFileError` on errors finding
           provided private key.
@@ -129,7 +134,15 @@ class SSHClient(BaseSSHClient):
             identity_auth=identity_auth,
             ipv6_only=ipv6_only,
             compress=compress,
+            known_hosts=known_hosts,
         )
+
+    def _get_host_key(self):
+        key = self.session.get_server_publickey()
+        value = key.export_pubkey_base64()
+        if isinstance(value, bytes):
+            value = value.decode('ascii')
+        return value
 
     def _disconnect(self):
         """Shutdown socket if needed.

@@ -212,6 +212,48 @@ See :py:mod:`HostConfig <pssh.config.HostConfig>` for all possible configuration
 
    See above for using host specific proxy configuration.
 
+Host Key Verification
+*********************
+
+By default ``parallel-ssh`` does not verify the remote server's host key, matching the behaviour of earlier releases.
+This leaves connections open to man-in-the-middle attacks when the network is not trusted.
+
+Host key verification is enabled per client with the ``known_hosts`` parameter. It accepts a path to an OpenSSH
+``known_hosts`` file, or ``True`` to use ``~/.ssh/known_hosts``:
+
+.. code-block:: python
+
+    from pssh.clients import ParallelSSHClient
+
+    client = ParallelSSHClient(
+        ['host1', 'host2'],
+        known_hosts='/home/user/.ssh/known_hosts',
+    )
+    output = client.run_command('hostname')
+
+The same parameter is available on single host clients and in :py:class:`HostConfig <pssh.config.HostConfig>` for
+per-host configuration.
+
+Verification happens after the SSH handshake and before any authentication credentials are sent. If the host is not
+present in ``known_hosts``, or the presented key does not match the entry for the host, a
+:py:class:`HostKeyVerificationError <pssh.exceptions.HostKeyVerificationError>` is raised and the connection is
+aborted.
+
+The following OpenSSH ``known_hosts`` features are supported:
+
+* Plain, wildcard (``*``, ``?``), negated (``!``) and comma separated host patterns
+* Non-default ports in ``[host]:port`` form
+* Hashed host names (``|1|salt|hash``)
+* ``@revoked`` entries
+* ``@cert-authority`` entries are ignored; host certificates are not verified by this library
+
+To populate ``known_hosts`` without connecting, use ``ssh-keyscan``:
+
+.. code-block:: bash
+
+    ssh-keyscan -p 2222 host1 host2 >> ~/.ssh/known_hosts
+
+
 Join and Output Timeouts
 **************************
 

@@ -41,6 +41,7 @@ class ParallelSSHClient(BaseParallelSSHClient):
                  identity_auth=True,
                  ipv6_only=False,
                  compress=False,
+                 known_hosts=None,
                  ):
         """
         :param hosts: Hosts to connect to
@@ -117,6 +118,10 @@ class ParallelSSHClient(BaseParallelSSHClient):
         :type ipv6_only: bool
         :param compress: Enable/Disable compression on the client. Defaults to off.
         :type compress: bool
+        :param known_hosts: Verify server host keys against this OpenSSH
+          ``known_hosts`` file before authenticating. Set to ``True`` to use
+          ``~/.ssh/known_hosts``. Disabled by default.
+        :type known_hosts: str, bytes, os.PathLike or bool
 
         :raises: :py:class:`pssh.exceptions.PKeyFileError` on errors finding
           provided private key.
@@ -129,6 +134,7 @@ class ParallelSSHClient(BaseParallelSSHClient):
             identity_auth=identity_auth,
             ipv6_only=ipv6_only,
             compress=compress,
+            known_hosts=known_hosts,
         )
         self.pkey = _validate_pkey(pkey)
         self.cert_file = _validate_pkey_path(cert_file)
@@ -233,5 +239,6 @@ class ParallelSSHClient(BaseParallelSSHClient):
             gssapi_delegate_credentials=self.gssapi_delegate_credentials,
             cert_file=cfg.cert_file,
             compress=cfg.compress or self.compress,
+            known_hosts=cfg.known_hosts if cfg.known_hosts is not None else self.known_hosts,
         )
         return _client

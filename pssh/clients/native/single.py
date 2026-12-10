@@ -15,6 +15,7 @@
 #  License along with this library; if not, write to the Free Software
 #  Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
 
+import base64
 import logging
 import os
 from collections import deque
@@ -113,6 +114,7 @@ class SSHClient(BaseSSHClient):
                  ipv6_only=False,
                  compress=False,
                  keyboard_interactive=False,
+                 known_hosts=None,
                  ):
         """
         :param host: Host name or IP to connect to.
@@ -167,6 +169,10 @@ class SSHClient(BaseSSHClient):
           password. An `InvalidAPIUse` error is raised when keyboard_interactive is enabled without a provided password.
           Defaults to off.
         :type keyboard_interactive: bool
+        :param known_hosts: Verify the server host key against this OpenSSH
+          ``known_hosts`` file before authenticating. Set to ``True`` to use
+          ``~/.ssh/known_hosts``. Disabled by default.
+        :type known_hosts: str, bytes, os.PathLike or bool
 
         :raises: :py:class:`pssh.exceptions.PKeyFileError` on errors finding
           provided private key.
@@ -195,6 +201,7 @@ class SSHClient(BaseSSHClient):
                 identity_auth=identity_auth,
                 compress=compress,
                 keyboard_interactive=keyboard_interactive,
+                known_hosts=known_hosts,
             )
             proxy_host = '127.0.0.1'
         self._chan_stdout_lock = RLock()
@@ -209,7 +216,12 @@ class SSHClient(BaseSSHClient):
             ipv6_only=ipv6_only,
             compress=compress,
             keyboard_interactive=keyboard_interactive,
+            known_hosts=known_hosts,
         )
+
+    def _get_host_key(self):
+        key, _key_type = self.session.hostkey()
+        return base64.b64encode(key).decode('ascii')
 
     def _shell(self, channel):
         return self.eagain(channel.shell)
@@ -224,6 +236,7 @@ class SSHClient(BaseSSHClient):
                        identity_auth=True,
                        compress=False,
                        keyboard_interactive=False,
+                       known_hosts=None,
                        ):
         assert isinstance(self.port, int)
         try:
@@ -236,6 +249,7 @@ class SSHClient(BaseSSHClient):
                 keepalive_seconds=keepalive_seconds,
                 compress=compress,
                 keyboard_interactive=keyboard_interactive,
+                known_hosts=known_hosts,
                 _auth_thread_pool=False)
         except Exception as ex:
             msg = "Proxy authentication failed. " \
