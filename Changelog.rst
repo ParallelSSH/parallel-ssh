@@ -10,6 +10,10 @@ Changes
 * All local file operations now use a thread pool to improve local file I/O performance. This includes loading private
   key files from a local file path, identity authentication using local files as well as SFTP read/write operations on
   local files.
+* Added opt-in OpenSSH ``known_hosts`` host key verification via the ``known_hosts`` client and ``HostConfig``
+  parameter. Verification runs after the SSH handshake and before authentication, supports hashed host names,
+  wildcards, negated patterns, non-default ports and ``@revoked`` entries, and raises
+  ``HostKeyVerificationError`` on mismatch or unknown hosts. Disabled by default for backwards compatibility.
 
 
 2.16.0

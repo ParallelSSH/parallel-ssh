@@ -18,6 +18,8 @@
 
 """Host specific configuration."""
 
+import os
+
 from .exceptions import InvalidAPIUseError
 
 
@@ -32,6 +34,7 @@ class HostConfig(object):
                  'keepalive_seconds', 'ipv6_only', 'cert_file', 'auth_thread_pool', 'gssapi_auth',
                  'gssapi_server_identity', 'gssapi_client_identity', 'gssapi_delegate_credentials',
                  'forward_ssh_agent', 'compress', 'keyboard_interactive',
+                 'known_hosts',
                  )
 
     def __init__(self, user=None, port=None, password=None, private_key=None,
@@ -50,6 +53,7 @@ class HostConfig(object):
                  forward_ssh_agent=False,
                  compress=False,
                  keyboard_interactive=False,
+                 known_hosts=None,
                  ):
         """
         :param user: Username to login as.
@@ -109,6 +113,11 @@ class HostConfig(object):
           password. An `InvalidAPIUse` error is raised when keyboard_interactive is enabled without a provided password.
           Defaults to off.
         :type keyboard_interactive: bool
+        :param known_hosts: Verify the server host key against this OpenSSH
+          ``known_hosts`` file before authenticating. Set to ``True`` to use
+          ``~/.ssh/known_hosts``. Disabled by default for backwards
+          compatibility.
+        :type known_hosts: str, bytes, os.PathLike or bool
 
         :raises: :py:class:`pssh.exceptions.InvalidAPIUseError` when `keyboard_interactive=True` with no password
           provided.
@@ -139,6 +148,7 @@ class HostConfig(object):
         self.gssapi_delegate_credentials = gssapi_delegate_credentials
         self.compress = compress
         self.keyboard_interactive = keyboard_interactive
+        self.known_hosts = known_hosts
         if self.keyboard_interactive and not self.password:
             raise InvalidAPIUseError("Keyboard interactive authentication is enabled but no password is provided")
         self._sanity_checks()
@@ -202,3 +212,7 @@ class HostConfig(object):
             raise ValueError("Compress %s is not a bool", self.compress)
         if self.keyboard_interactive is not None and not isinstance(self.keyboard_interactive, bool):
             raise ValueError("keyboard_interactive %s is not a bool", self.keyboard_interactive)
+        if self.known_hosts is not None and not isinstance(
+                self.known_hosts, (bool, str, bytes, os.PathLike)):
+            raise ValueError(
+                "known_hosts %s is not a path or boolean", self.known_hosts)

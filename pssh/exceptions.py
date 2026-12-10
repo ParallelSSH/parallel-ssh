@@ -106,6 +106,10 @@ class PKeyFileError(_PSSHError):
     """Raised on errors finding private key file"""
 
 
+class HostKeyVerificationError(_PSSHError):
+    """Raised when the remote host key does not match ``known_hosts``"""
+
+
 class ShellError(_PSSHError):
     """Raised on errors running command on interactive shell"""
 

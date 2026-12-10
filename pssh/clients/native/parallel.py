@@ -39,6 +39,7 @@ class ParallelSSHClient(BaseParallelSSHClient):
                  ipv6_only=False,
                  compress=False,
                  keyboard_interactive=False,
+                 known_hosts=None,
                  ):
         """
         :param hosts: Hosts to connect to
@@ -123,6 +124,10 @@ class ParallelSSHClient(BaseParallelSSHClient):
           password. An `InvalidAPIUse` error is raised when keyboard_interactive is enabled without a provided password.
           Defaults to off.
         :type keyboard_interactive: bool
+        :param known_hosts: Verify server host keys against this OpenSSH
+          ``known_hosts`` file before authenticating. Set to ``True`` to use
+          ``~/.ssh/known_hosts``. Disabled by default.
+        :type known_hosts: str, bytes, os.PathLike or bool
 
         :raises: :py:class:`pssh.exceptions.PKeyFileError` on errors finding
           provided private key.
@@ -138,6 +143,7 @@ class ParallelSSHClient(BaseParallelSSHClient):
             ipv6_only=ipv6_only,
             compress=compress,
             keyboard_interactive=keyboard_interactive,
+            known_hosts=known_hosts,
         )
         self.proxy_host = proxy_host
         self.proxy_port = proxy_port
@@ -245,6 +251,7 @@ class ParallelSSHClient(BaseParallelSSHClient):
             identity_auth=cfg.identity_auth or self.identity_auth,
             ipv6_only=cfg.ipv6_only or self.ipv6_only,
             compress=cfg.compress or self.compress,
+            known_hosts=cfg.known_hosts if cfg.known_hosts is not None else self.known_hosts,
         )
         return _client
 

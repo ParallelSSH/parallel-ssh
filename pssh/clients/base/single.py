@@ -36,6 +36,7 @@ from ..reader import ConcurrentRWBuffer
 from ...constants import DEFAULT_RETRIES, RETRY_DELAY
 from ...exceptions import UnknownHostError, AuthenticationError, \
     ConnectionError, Timeout, NoIPv6AddressFoundError
+from ...hostkeys import verify_host_key
 from ...output import HostOutput, HostOutputBuffers, BufferData
 
 Hub.NOT_ERROR = (Exception,)
@@ -232,6 +233,7 @@ class BaseSSHClient(PollMixIn):
                  ipv6_only=False,
                  compress=False,
                  keyboard_interactive=False,
+                 known_hosts=None,
                  ):
         super(PollMixIn, self).__init__()
         self._auth_thread_pool = _auth_thread_pool
@@ -254,6 +256,7 @@ class BaseSSHClient(PollMixIn):
         self.ipv6_only = ipv6_only
         self.compress = compress
         self.keyboard_interactive = keyboard_interactive
+        self.known_hosts = known_hosts
         _validate_api(self.keyboard_interactive, self.password)
         self._pool = Pool()
         self._init()
@@ -261,9 +264,19 @@ class BaseSSHClient(PollMixIn):
     def _pkey_from_memory(self, pkey_data):
         raise NotImplementedError
 
+    def _get_host_key(self):
+        """Return the server host key as a base64 SSH public key blob."""
+        raise NotImplementedError
+
+    def _verify_host_key(self):
+        if self.known_hosts is None or self.known_hosts is False:
+            return
+        verify_host_key(self.host, self.port, self._get_host_key(), self.known_hosts)
+
     def _init(self):
         self._connect(self._host, self._port)
         self._init_session()
+        self._verify_host_key()
         self._auth_retry()
         self._keepalive()
         logger.debug("Authentication completed successfully - "
