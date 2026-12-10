@@ -33,6 +33,7 @@ from ssh2.utils import find_eol
 
 from ..common import _validate_pkey, _validate_api
 from ..reader import ConcurrentRWBuffer
+from ...algorithms import validate_algorithms
 from ...constants import DEFAULT_RETRIES, RETRY_DELAY
 from ...exceptions import UnknownHostError, AuthenticationError, \
     ConnectionError, Timeout, NoIPv6AddressFoundError
@@ -232,6 +233,10 @@ class BaseSSHClient(PollMixIn):
                  ipv6_only=False,
                  compress=False,
                  keyboard_interactive=False,
+                 kex_algorithms=None,
+                 encryption_algorithms=None,
+                 mac_algorithms=None,
+                 hostkey_algorithms=None,
                  ):
         super(PollMixIn, self).__init__()
         self._auth_thread_pool = _auth_thread_pool
@@ -254,6 +259,14 @@ class BaseSSHClient(PollMixIn):
         self.ipv6_only = ipv6_only
         self.compress = compress
         self.keyboard_interactive = keyboard_interactive
+        self.kex_algorithms = validate_algorithms(
+            'kex_algorithms', kex_algorithms)
+        self.encryption_algorithms = validate_algorithms(
+            'encryption_algorithms', encryption_algorithms)
+        self.mac_algorithms = validate_algorithms(
+            'mac_algorithms', mac_algorithms)
+        self.hostkey_algorithms = validate_algorithms(
+            'hostkey_algorithms', hostkey_algorithms)
         _validate_api(self.keyboard_interactive, self.password)
         self._pool = Pool()
         self._init()

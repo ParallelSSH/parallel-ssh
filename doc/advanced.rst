@@ -42,6 +42,45 @@ Private key data can also be provided as bytes for authentication from in-memory
 Private key data provided this way *must* be in bytes. This is supported by all parallel and single host clients.
 
 
+Preferred Algorithms
+********************
+
+The key exchange, encryption, MAC and host key algorithms used by a client can
+be restricted and ordered with the ``kex_algorithms``,
+``encryption_algorithms``, ``mac_algorithms`` and ``hostkey_algorithms``
+parameters. Each accepts a comma separated string or a list of algorithm names
+in preference order. When unset, the backend defaults are used.
+
+.. code-block:: python
+
+   from pssh.clients import ParallelSSHClient
+
+   client = ParallelSSHClient(
+       ['host1', 'host2'],
+       kex_algorithms=['curve25519-sha256', 'ecdh-sha2-nistp256'],
+       encryption_algorithms=['aes256-gcm@openssh.com', 'aes256-ctr'],
+       mac_algorithms=['hmac-sha2-256', 'hmac-sha2-512'],
+       hostkey_algorithms=['ssh-ed25519'],
+   )
+
+The options are supported by both the ``pssh.clients.native`` and
+``pssh.clients.ssh`` clients, single and parallel, and can be set per host via
+``HostConfig``.
+
+.. code-block:: python
+
+   from pssh.config import HostConfig
+
+   host_config = [
+       HostConfig(kex_algorithms=['curve25519-sha256']),
+       HostConfig(encryption_algorithms=['aes256-ctr']),
+   ]
+
+An unsupported algorithm causes the connection to fail during algorithm
+negotiation rather than silently falling back, which is the intended behaviour
+when enforcing an algorithm policy.
+
+
 Native Clients
 ***************
 
