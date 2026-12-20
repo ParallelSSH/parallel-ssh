@@ -19,7 +19,7 @@ import logging
 import os
 from collections import deque
 
-from gevent import sleep, get_hub
+from gevent import sleep, get_hub, joinall
 from gevent.fileobject import FileObjectThread
 from gevent.lock import RLock
 from gevent.pool import Pool
@@ -426,6 +426,12 @@ class SSHClient(BaseSSHClient):
             self.close_channel(channel)
             # libssh2 exposes an exit status only after the remote close handshake.
             self.eagain(channel.wait_closed)
+            # libssh2 reports no EOF, and so no exit status, while output is
+            # still queued on the channel. The readers drain it and exit once
+            # the channel is closed.
+            buffers = host_output.buffers
+            if buffers is not None:
+                joinall((buffers.stdout.reader, buffers.stderr.reader))
 
     def close_channel(self, channel):
         """Close given channel, handling EAGAIN."""
