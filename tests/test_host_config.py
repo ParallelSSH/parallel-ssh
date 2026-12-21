@@ -112,3 +112,22 @@ class TestHostConfig(unittest.TestCase):
         self.assertRaises(ValueError, HostConfig, compress='')
         self.assertRaises(ValueError, HostConfig, password='fake', keyboard_interactive='')
         self.assertRaises(InvalidAPIUseError, HostConfig, keyboard_interactive=True)
+
+    def test_host_config_bad_entry_messages(self):
+        bad_entries = (
+            ({'cert_file': 1}, "Cert file 1 is not a string or bytes"),
+            ({'forward_ssh_agent': 'yes'}, "Forward SSH agent yes is not a bool"),
+            ({'gssapi_auth': 'yes'}, "GSSAPI auth yes is not a bool"),
+            ({'gssapi_server_identity': 1}, "GSSAPI server identity 1 is not a string"),
+            ({'gssapi_client_identity': 1}, "GSSAPI client identity 1 is not a string"),
+            ({'gssapi_delegate_credentials': 'yes'},
+             "GSSAPI delegate credentials yes is not a bool"),
+            ({'compress': 'yes'}, "Compress yes is not a bool"),
+            ({'password': 'fake', 'keyboard_interactive': 'yes'},
+             "keyboard_interactive yes is not a bool"),
+        )
+        for kwargs, message in bad_entries:
+            with self.subTest(**kwargs):
+                with self.assertRaises(ValueError) as ctx:
+                    HostConfig(**kwargs)
+                self.assertEqual(str(ctx.exception), message)
