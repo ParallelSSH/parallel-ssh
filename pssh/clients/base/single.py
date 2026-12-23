@@ -44,19 +44,28 @@ logger = logging.getLogger(__name__)
 THREAD_POOL = get_hub().threadpool
 
 
-def _is_safe_remote_file_name(file_name):
+def _is_safe_remote_file_name(file_name, sep=os.sep, altsep=os.altsep):
     """Whether a name from a remote directory listing is a single component.
 
     Directory listings are server-controlled. A name such as
     ``../../evil`` or ``/etc/cron.d/evil`` joined onto the local
     destination directory would write outside it, so anything that is
-    not one plain file name is refused. Backslash is rejected as well
-    as slash so the check holds on Windows, where it is also a path
-    separator, even when the listing came from a POSIX server.
+    not one plain file name is refused. Which characters are path
+    separators depends on the local platform: a backslash is a valid
+    file-name character on POSIX, but a separator on Windows, where
+    drive/stream syntax (``C:evil``, ``file:stream``) and trailing
+    dots or spaces are also refused. ``sep``/``altsep`` default to
+    the local platform and exist so both rule sets can be tested
+    anywhere.
     """
-    return bool(file_name) and file_name not in ('.', '..') and \
-        '/' not in file_name and '\\' not in file_name and \
-        '\x00' not in file_name
+    if not file_name or file_name in ('.', '..') or '\x00' in file_name:
+        return False
+    if sep in file_name or (altsep and altsep in file_name):
+        return False
+    if '\\' in (sep, altsep):
+        if ':' in file_name or file_name.endswith(('.', ' ')):
+            return False
+    return True
 
 
 class PollMixIn(object):
