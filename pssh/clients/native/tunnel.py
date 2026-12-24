@@ -216,8 +216,12 @@ class TunnelServer(StreamServer):
             data_len = len(data)
             # logger.debug("Read %s data from forward socket", data_len)
             if data_len == 0:
-                sleep(.01)
-                continue
+                # An empty recv is the local client disconnecting, not a
+                # transient no-data state. Returning lets the handler join
+                # both forwarding greenlets and close the channel instead
+                # of spinning here for every disconnected client.
+                logger.debug("Forward socket at EOF, tunnel forward socket reader exiting")
+                return
             try:
                 self.client.eagain_write(channel.write, data)
             except Exception as ex:
@@ -239,9 +243,12 @@ class TunnelServer(StreamServer):
             if size == LIBSSH2_ERROR_EAGAIN:
                 self.client.poll()
                 continue
-            elif size == 0:
-                sleep(.01)
-                continue
+            elif size <= 0:
+                # Zero is channel EOF and any other negative size is a
+                # read error; neither becomes data by retrying. This
+                # matches _read_output_to_buffer in the native client.
+                logger.debug("Channel at EOF or in error (%s), tunnel reader exiting", size)
+                return
             try:
                 forward_sock.sendall(data)
             except Exception as ex:
