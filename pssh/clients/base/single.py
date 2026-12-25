@@ -17,6 +17,7 @@
 
 import logging
 import os
+import shlex
 from getpass import getuser
 from socket import gaierror as sock_gaierror, error as sock_error
 from warnings import warn
@@ -35,7 +36,7 @@ from ..common import _validate_pkey, _validate_api
 from ..reader import ConcurrentRWBuffer
 from ...constants import DEFAULT_RETRIES, RETRY_DELAY
 from ...exceptions import UnknownHostError, AuthenticationError, \
-    ConnectionError, Timeout, NoIPv6AddressFoundError
+    ConnectionError, Timeout, NoIPv6AddressFoundError, SSHError
 from ...output import HostOutput, HostOutputBuffers, BufferData
 
 Hub.NOT_ERROR = (Exception,)
@@ -88,14 +89,36 @@ class PollMixIn(object):
             sleep()
         return ret
 
-    def _eagain_write_errcode(self, write_func, data, eagain):
+    def _eagain_write_errcode(self, write_func, data, eagain,
+                              error=SSHError):
         data_len = len(data)
         total_written = 0
         while total_written < data_len:
             rc, bytes_written = write_func(data[total_written:])
-            total_written += bytes_written
             if rc == eagain:
+                # libssh2 requires retrying EAGAIN with the same
+                # parameters, so do not advance past any bytes the
+                # failed call may have reported.
                 self.poll()
+            elif rc != 0:
+                # A hard write error does not become progress by
+                # retrying; looping here would spin forever on a dead
+                # channel instead of surfacing the failure.
+                raise error(
+                    "Write failed with error code %s after writing %s of "
+                    "%s bytes" % (rc, total_written, data_len))
+            elif bytes_written == 0:
+                # Zero progress is not an error: poll and retry, as
+                # libssh2 documents for writes that accept nothing yet.
+                self.poll()
+            elif not 0 < bytes_written <= data_len - total_written:
+                raise error(
+                    "Write reported %s bytes written of %s remaining "
+                    "after writing %s of %s bytes" % (
+                        bytes_written, data_len - total_written,
+                        total_written, data_len))
+            else:
+                total_written += bytes_written
             sleep()
 
 
@@ -633,9 +656,12 @@ class BaseSSHClient(PollMixIn):
             if sudo and not user:
                 _command = 'sudo -S '
             elif user:
-                _command = 'sudo -u %s -S ' % (user,)
+                _command = 'sudo -u %s -S ' % (shlex.quote(user),)
             _shell = shell if shell else '$SHELL -c'
-            _command += "%s '%s'" % (_shell, command,)
+            # shlex.quote, not plain single quotes: a command containing a
+            # single quote (echo it's) would otherwise break out of the
+            # quoted argument and fail or run as a different command.
+            _command += "%s %s" % (_shell, shlex.quote(command))
         _command = _command.encode(encoding)
         with GTimeout(seconds=self.timeout):
             channel = self._execute(_command, use_pty=use_pty)
