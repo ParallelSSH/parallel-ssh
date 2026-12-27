@@ -214,6 +214,16 @@ class SSHClient(BaseSSHClient):
     def _shell(self, channel):
         return self.eagain(channel.shell)
 
+    def _write_stdin(self, channel, data):
+        def _write(_data):
+            rc, written = channel.write(_data)
+            # libssh2 keeps returning EAGAIN for a full window even after the server has closed the channel.
+            # EOF alone is not enough, a command can close its output and still read stdin.
+            if rc == LIBSSH2_ERROR_EAGAIN and channel.eof() and channel.wait_closed() == 0:
+                raise SessionError("Remote channel closed before all stdin data was written")
+            return rc, written
+        self.eagain_write(_write, data)
+
     def _connect_proxy(self, proxy_host, proxy_port, proxy_pkey,
                        user=None, password=None, alias=None,
                        num_retries=DEFAULT_RETRIES,

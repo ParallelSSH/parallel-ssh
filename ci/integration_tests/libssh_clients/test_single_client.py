@@ -20,7 +20,7 @@ from datetime import datetime
 from unittest.mock import patch, MagicMock
 
 from gevent import sleep, Timeout as GTimeout, spawn
-from ssh.exceptions import AuthenticationDenied
+from ssh.exceptions import AuthenticationDenied, SSHError
 
 from pssh.clients.ssh.single import SSHClient, logger as ssh_logger
 from pssh.exceptions import AuthenticationException, ConnectionErrorException, \
@@ -337,6 +337,26 @@ class SSHClientTest(SSHTestCase):
         self.client.wait_finished(host_out)
         stdout = list(host_out.stdout)
         self.assertListEqual(stdout, ['a line'])
+
+    def test_stdin_larger_than_window(self):
+        """All data should be sent when command is slow to read it."""
+        # Multi-byte characters as write offsets are in bytes
+        data = '\u20ac' * 2000000
+        host_out = self.client.run_command('sleep 1; wc -c')
+        with GTimeout(30):
+            host_out.stdin.write(data)
+            host_out.stdin.flush()
+            self.client.eagain(host_out.channel.send_eof)
+            self.client.wait_finished(host_out)
+        self.assertEqual(int(list(host_out.stdout)[0]), len(data.encode('utf-8')))
+
+    def test_stdin_command_exits_without_reading(self):
+        """Writing more than fits in window should not block forever if command has exited."""
+        host_out = self.client.run_command('exit 3')
+        with GTimeout(30):
+            self.assertRaises(SSHError, host_out.stdin.write, b'a' * 5000000)
+            self.client.wait_finished(host_out)
+        self.assertEqual(host_out.exit_code, 3)
 
     def test_output_client_scope(self):
         """Output objects should keep client alive while they are in scope even if client is not."""

@@ -11,6 +11,11 @@ Changes
   key files from a local file path, identity authentication using local files as well as SFTP read/write operations on
   local files.
 
+Fixes
+-----
+
+* Writing to ``HostOutput.stdin`` with native clients would silently drop data that did not fit in the channel's window.
+
 
 2.16.0
 +++++++
