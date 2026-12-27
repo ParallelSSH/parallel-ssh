@@ -37,7 +37,7 @@ from ssh2.sftp import LIBSSH2_FXF_READ, LIBSSH2_FXF_CREAT, LIBSSH2_FXF_WRITE, \
 from .tunnel import FORWARDER
 from ..base.single import BaseSSHClient, PollMixIn
 from ...constants import DEFAULT_RETRIES, RETRY_DELAY
-from ...exceptions import SessionError, SFTPError, \
+from ...exceptions import SessionError, SSHError, SFTPError, \
     SFTPIOError, Timeout, SCPError, ProxyError
 from ...output import HostOutput
 
@@ -514,7 +514,7 @@ class SSHClient(BaseSSHClient):
         with FileObjectThread(local_file, 'rb', self._BUF_SIZE, threadpool=THREAD_POOL) as local_fh:
             data = local_fh.read(self._BUF_SIZE)
             while data:
-                self.eagain_write(remote_fh.write, data)
+                self.eagain_write(remote_fh.write, data, error=SFTPIOError)
                 data = local_fh.read(self._BUF_SIZE)
 
     def sftp_put(self, sftp, local_file, remote_file):
@@ -842,9 +842,10 @@ class SSHClient(BaseSSHClient):
             LIBSSH2_SESSION_BLOCK_OUTBOUND,
         )
 
-    def eagain_write(self, write_func, data):
+    def eagain_write(self, write_func, data, error=SSHError):
         """Write data with given write_func for an ssh2-python session while
         handling EAGAIN and resuming writes from last written byte on each call to
         write_func.
         """
-        return self._eagain_write_errcode(write_func, data, LIBSSH2_ERROR_EAGAIN)
+        return self._eagain_write_errcode(
+            write_func, data, LIBSSH2_ERROR_EAGAIN, error=error)

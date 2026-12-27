@@ -12,11 +12,14 @@
 
 import gc
 import os
+import tempfile
 import unittest
 
 from gevent import socket
+from ssh2.error_codes import LIBSSH2_ERROR_EAGAIN
 
 from pssh.clients.native.single import SSHClient
+from pssh.exceptions import SFTPIOError, SSHError
 from pssh.output import HostOutput
 
 
@@ -130,3 +133,57 @@ class NativeSingleClientTest(unittest.TestCase):
 
         self.assertEqual(channel.calls, ['wait_eof', 'close', 'wait_closed'])
         self.assertEqual(output.exit_code, 0)
+
+    def test_eagain_write_forwards_default_error(self):
+        client = object.__new__(SSHClient)
+        forwarded = []
+        client._eagain_write_errcode = (
+            lambda write_func, data, eagain, error=None:
+            forwarded.append((write_func, data, eagain, error)))
+
+        def write(data):
+            return len(data), len(data)
+
+        client.eagain_write(write, b'hello')
+
+        self.assertEqual(
+            forwarded, [(write, b'hello', LIBSSH2_ERROR_EAGAIN, SSHError)])
+
+    def test_eagain_write_forwards_custom_error(self):
+        client = object.__new__(SSHClient)
+        forwarded = []
+        client._eagain_write_errcode = (
+            lambda write_func, data, eagain, error=None:
+            forwarded.append((write_func, data, eagain, error)))
+
+        def write(data):
+            return len(data), len(data)
+
+        client.eagain_write(write, b'hello', error=SFTPIOError)
+
+        self.assertEqual(
+            forwarded,
+            [(write, b'hello', LIBSSH2_ERROR_EAGAIN, SFTPIOError)])
+
+    def test_sftp_put_helper_passes_sftp_io_error(self):
+        client = object.__new__(SSHClient)
+        forwarded = []
+        client.eagain_write = (
+            lambda write_func, data, error=None:
+            forwarded.append((write_func, data, error)))
+
+        class RemoteFile:
+            def write(self, data):
+                return len(data), len(data)
+
+        remote_fh = RemoteFile()
+        with tempfile.NamedTemporaryFile(delete=False) as local_fh:
+            local_fh.write(b'hello')
+            local_file = local_fh.name
+        try:
+            client._sftp_put(remote_fh, local_file)
+        finally:
+            os.unlink(local_file)
+
+        self.assertEqual(
+            forwarded, [(remote_fh.write, b'hello', SFTPIOError)])
