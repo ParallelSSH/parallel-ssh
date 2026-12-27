@@ -121,10 +121,15 @@ class Stdin(object):
     def write(self, data):
         """Write to stdin.
 
+        Returns once all data has been written.
+
         :param data: Data to write.
-        :type data: str
+        :type data: str or bytes
         """
-        return self._client.eagain(self._channel.write, data)
+        # Offsets for resuming partial writes are in bytes, not characters.
+        data = data.encode('utf-8') if isinstance(data, str) else data
+        self._client._write_stdin(self._channel, data)
+        return 0, len(data)
 
     def flush(self):
         """Flush pending data written to stdin."""
@@ -315,6 +320,9 @@ class BaseSSHClient(PollMixIn):
 
     def _shell(self, channel):
         raise NotImplementedError
+
+    def _write_stdin(self, channel, data):
+        self.eagain_write(channel.write, data)
 
     def _disconnect_eagain(self):
         if self.session is not None and self.sock is not None and not self.sock.closed:
