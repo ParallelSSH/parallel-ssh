@@ -49,3 +49,18 @@ def _validate_api(keyboard_interactive, password):
         msg = "Keyboard interactive authentication is enabled but no password is provided - cannot continue"
         logger.error(msg)
         raise InvalidAPIUseError(msg)
+
+
+def _first_not_none(*values):
+    """Return the first value that is not ``None``.
+
+    Per-host ``HostConfig`` fields default to ``None`` when unset, so an
+    explicitly configured ``False`` or ``0`` (for example
+    ``allow_agent=False`` or ``keepalive_seconds=0`` to disable keepalives)
+    must win over the parallel client's global setting instead of being
+    treated as unset by an ``or`` fallback.
+    """
+    for value in values:
+        if value is not None:
+            return value
+    return None
