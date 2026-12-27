@@ -11,6 +11,12 @@ Changes
   key files from a local file path, identity authentication using local files as well as SFTP read/write operations on
   local files.
 
+Fixes
+-----
+
+* All available addresses for a host are now tried on any connection error, like timeout or network unreachable, and not
+  only when connection is refused.
+
 
 2.16.0
 +++++++
