@@ -19,7 +19,7 @@ import logging
 
 from .single import SSHClient
 from ..base.parallel import BaseParallelSSHClient
-from ..common import _validate_pkey
+from ..common import _validate_pkey, _first_not_none
 from ...constants import DEFAULT_RETRIES, RETRY_DELAY
 from ...exceptions import HostArgumentError
 
@@ -229,22 +229,26 @@ class ParallelSSHClient(BaseParallelSSHClient):
 
     def _make_ssh_client(self, host, cfg, _pkey_data):
         _client = SSHClient(
-            host, user=cfg.user or self.user, password=cfg.password or self.password, port=cfg.port or self.port,
-            pkey=_pkey_data, num_retries=cfg.num_retries or self.num_retries,
+            host, user=_first_not_none(cfg.user, self.user),
+            password=_first_not_none(cfg.password, self.password),
+            port=_first_not_none(cfg.port, self.port),
+            pkey=_pkey_data, num_retries=_first_not_none(cfg.num_retries, self.num_retries),
             alias=cfg.alias,
-            timeout=cfg.timeout or self.timeout,
-            allow_agent=cfg.allow_agent or self.allow_agent, retry_delay=cfg.retry_delay or self.retry_delay,
-            proxy_host=cfg.proxy_host or self.proxy_host,
-            proxy_port=cfg.proxy_port or self.proxy_port,
-            proxy_user=cfg.proxy_user or self.proxy_user,
-            proxy_password=cfg.proxy_password or self.proxy_password,
-            proxy_pkey=cfg.proxy_pkey or self.proxy_pkey,
+            timeout=_first_not_none(cfg.timeout, self.timeout),
+            allow_agent=_first_not_none(cfg.allow_agent, self.allow_agent),
+            retry_delay=_first_not_none(cfg.retry_delay, self.retry_delay),
+            proxy_host=_first_not_none(cfg.proxy_host, self.proxy_host),
+            proxy_port=_first_not_none(cfg.proxy_port, self.proxy_port),
+            proxy_user=_first_not_none(cfg.proxy_user, self.proxy_user),
+            proxy_password=_first_not_none(cfg.proxy_password, self.proxy_password),
+            proxy_pkey=_first_not_none(cfg.proxy_pkey, self.proxy_pkey),
             _auth_thread_pool=cfg.auth_thread_pool or self._auth_thread_pool,
             forward_ssh_agent=cfg.forward_ssh_agent or self.forward_ssh_agent,
-            keepalive_seconds=cfg.keepalive_seconds or self.keepalive_seconds,
-            identity_auth=cfg.identity_auth or self.identity_auth,
-            ipv6_only=cfg.ipv6_only or self.ipv6_only,
+            keepalive_seconds=_first_not_none(cfg.keepalive_seconds, self.keepalive_seconds),
+            identity_auth=_first_not_none(cfg.identity_auth, self.identity_auth),
+            ipv6_only=_first_not_none(cfg.ipv6_only, self.ipv6_only),
             compress=cfg.compress or self.compress,
+            keyboard_interactive=cfg.keyboard_interactive or self.keyboard_interactive,
         )
         return _client
 

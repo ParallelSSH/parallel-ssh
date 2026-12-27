@@ -282,6 +282,9 @@ class BaseParallelSSHClient(object):
                 gssapi_server_identity=self.gssapi_server_identity,
                 gssapi_client_identity=self.gssapi_client_identity,
                 gssapi_delegate_credentials=self.gssapi_delegate_credentials,
+                auth_thread_pool=self._auth_thread_pool,
+                compress=self.compress,
+                keyboard_interactive=self.keyboard_interactive,
             )
             return config
         config = self.host_config[host_i]

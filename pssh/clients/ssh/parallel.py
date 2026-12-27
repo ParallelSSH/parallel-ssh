@@ -18,7 +18,7 @@
 import logging
 
 from .single import SSHClient
-from ..common import _validate_pkey_path, _validate_pkey
+from ..common import _validate_pkey_path, _validate_pkey, _first_not_none
 from ..base.parallel import BaseParallelSSHClient
 from ...constants import DEFAULT_RETRIES, RETRY_DELAY
 
@@ -219,19 +219,25 @@ class ParallelSSHClient(BaseParallelSSHClient):
 
     def _make_ssh_client(self, host, cfg, _pkey_data):
         _client = SSHClient(
-            host, user=cfg.user or self.user, password=cfg.password or self.password, port=cfg.port or self.port,
-            pkey=_pkey_data, num_retries=cfg.num_retries or self.num_retries,
+            host, user=_first_not_none(cfg.user, self.user),
+            password=_first_not_none(cfg.password, self.password),
+            port=_first_not_none(cfg.port, self.port),
+            pkey=_pkey_data, num_retries=_first_not_none(cfg.num_retries, self.num_retries),
             alias=cfg.alias,
-            timeout=cfg.timeout or self.timeout,
-            allow_agent=cfg.allow_agent or self.allow_agent, retry_delay=cfg.retry_delay or self.retry_delay,
+            timeout=_first_not_none(cfg.timeout, self.timeout),
+            allow_agent=_first_not_none(cfg.allow_agent, self.allow_agent),
+            retry_delay=_first_not_none(cfg.retry_delay, self.retry_delay),
             _auth_thread_pool=cfg.auth_thread_pool or self._auth_thread_pool,
-            identity_auth=cfg.identity_auth or self.identity_auth,
-            ipv6_only=cfg.ipv6_only or self.ipv6_only,
-            gssapi_auth=self.gssapi_auth,
-            gssapi_server_identity=self.gssapi_server_identity,
-            gssapi_client_identity=self.gssapi_client_identity,
-            gssapi_delegate_credentials=self.gssapi_delegate_credentials,
-            cert_file=cfg.cert_file,
+            identity_auth=_first_not_none(cfg.identity_auth, self.identity_auth),
+            ipv6_only=_first_not_none(cfg.ipv6_only, self.ipv6_only),
+            gssapi_auth=cfg.gssapi_auth or self.gssapi_auth,
+            gssapi_server_identity=_first_not_none(
+                cfg.gssapi_server_identity, self.gssapi_server_identity),
+            gssapi_client_identity=_first_not_none(
+                cfg.gssapi_client_identity, self.gssapi_client_identity),
+            gssapi_delegate_credentials=(
+                cfg.gssapi_delegate_credentials or self.gssapi_delegate_credentials),
+            cert_file=_first_not_none(cfg.cert_file, self.cert_file),
             compress=cfg.compress or self.compress,
         )
         return _client
