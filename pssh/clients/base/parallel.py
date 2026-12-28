@@ -133,6 +133,22 @@ class BaseParallelSSHClient(object):
                 "Got %s host config entries from %s hosts" % (
                     len(self.host_config), host_len))
 
+    def _format_per_host_args(self, per_host_args, templates, kind):
+        """Validate and pre-format per-host arguments for all hosts.
+
+        ``per_host_args`` must have exactly one entry per host, as
+        documented for ``host_args``/``copy_args``. Every template is
+        formatted for every host before returning, so a count mismatch
+        or a formatting error raises before anything is spawned instead
+        of after the first hosts have already started.
+        """
+        if len(per_host_args) != len(self.hosts):
+            raise HostArgumentError(
+                "Number of %s provided does not match number of hosts - "
+                "got %s for %s hosts" % (kind, len(per_host_args), len(self.hosts)))
+        return [tuple(template % per_host_args[host_i] for template in templates)
+                for host_i in range(len(self.hosts))]
+
     def _open_shell(self, host_i, host,
                     encoding='utf-8', read_timeout=None):
         try:
@@ -210,19 +226,15 @@ class BaseParallelSSHClient(object):
                     host_args=None, use_pty=False, shell=None,
                     encoding='utf-8',
                     *args, **kwargs):
-        if host_args:
-            try:
-                cmds = [self.pool.spawn(
-                    self._run_command, host_i, host,
-                    command % host_args[host_i],
-                    user=user, encoding=encoding,
-                    use_pty=use_pty, shell=shell,
-                    *args, **kwargs)
-                        for host_i, host in enumerate(self.hosts)]
-            except IndexError:
-                raise HostArgumentError(
-                    "Number of host arguments provided does not match "
-                    "number of hosts ")
+        if host_args is not None:
+            commands = [formatted[0] for formatted in
+                        self._format_per_host_args(host_args, (command,), "host arguments")]
+            cmds = [self.pool.spawn(
+                self._run_command, host_i, host, commands[host_i],
+                user=user, encoding=encoding,
+                use_pty=use_pty, shell=shell,
+                *args, **kwargs)
+                    for host_i, host in enumerate(self.hosts)]
         else:
             cmds = [self.pool.spawn(
                 self._run_command, host_i, host, command,
@@ -447,17 +459,13 @@ class BaseParallelSSHClient(object):
           created as long as permissions allow.
 
         """
-        if copy_args:
-            try:
-                return [self.pool.spawn(self._copy_file, host_i, host,
-                                        local_file % copy_args[host_i],
-                                        remote_file % copy_args[host_i],
-                                        {'recurse': recurse})
-                        for host_i, host in enumerate(self.hosts)]
-            except IndexError:
-                raise HostArgumentError(
-                    "Number of per-host copy arguments provided does not match "
-                    "number of hosts")
+        if copy_args is not None:
+            paths = self._format_per_host_args(
+                copy_args, (local_file, remote_file), "per-host copy arguments")
+            return [self.pool.spawn(self._copy_file, host_i, host,
+                                    paths[host_i][0], paths[host_i][1],
+                                    {'recurse': recurse})
+                    for host_i, host in enumerate(self.hosts)]
         else:
             return [self.pool.spawn(self._copy_file, host_i, host, local_file,
                                     remote_file, {'recurse': recurse})
@@ -528,17 +536,13 @@ class BaseParallelSSHClient(object):
           filepath separated by ``suffix_separator``.
 
         """
-        if copy_args:
-            try:
-                return [self.pool.spawn(
-                    self._copy_remote_file, host_i, host,
-                    remote_file % copy_args[host_i],
-                    local_file % copy_args[host_i], recurse=recurse, **kwargs)
-                    for host_i, host in enumerate(self.hosts)]
-            except IndexError:
-                raise HostArgumentError(
-                    "Number of per-host copy arguments provided does not match "
-                    "number of hosts")
+        if copy_args is not None:
+            paths = self._format_per_host_args(
+                copy_args, (remote_file, local_file), "per-host copy arguments")
+            return [self.pool.spawn(
+                self._copy_remote_file, host_i, host,
+                paths[host_i][0], paths[host_i][1], recurse=recurse, **kwargs)
+                for host_i, host in enumerate(self.hosts)]
         else:
             return [self.pool.spawn(
                 self._copy_remote_file, host_i, host, remote_file,

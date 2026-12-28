@@ -21,8 +21,6 @@ from .single import SSHClient
 from ..base.parallel import BaseParallelSSHClient
 from ..common import _validate_pkey
 from ...constants import DEFAULT_RETRIES, RETRY_DELAY
-from ...exceptions import HostArgumentError
-
 logger = logging.getLogger(__name__)
 
 
@@ -422,16 +420,12 @@ class ParallelSSHClient(BaseParallelSSHClient):
             if copy_args is None else copy_args
         local_file = "%(local_file)s"
         remote_file = "%(remote_file)s"
-        try:
-            return [self.pool.spawn(self._scp_send, host_i, host,
-                                    local_file % copy_args[host_i],
-                                    remote_file % copy_args[host_i],
-                                    recurse=recurse)
-                    for host_i, host in enumerate(self.hosts)]
-        except IndexError:
-            raise HostArgumentError(
-                "Number of per-host copy arguments provided does not match "
-                "number of hosts")
+        paths = self._format_per_host_args(
+            copy_args, (local_file, remote_file), "per-host copy arguments")
+        return [self.pool.spawn(self._scp_send, host_i, host,
+                                paths[host_i][0], paths[host_i][1],
+                                recurse=recurse)
+                for host_i, host in enumerate(self.hosts)]
 
     def scp_recv(self, remote_file, local_file, recurse=False, copy_args=None,
                  suffix_separator='_'):
@@ -503,13 +497,9 @@ class ParallelSSHClient(BaseParallelSSHClient):
             if copy_args is None else copy_args
         local_file = "%(local_file)s"
         remote_file = "%(remote_file)s"
-        try:
-            return [self.pool.spawn(
-                self._scp_recv, host_i, host,
-                remote_file % copy_args[host_i],
-                local_file % copy_args[host_i], recurse=recurse)
-                    for host_i, host in enumerate(self.hosts)]
-        except IndexError:
-            raise HostArgumentError(
-                "Number of per-host copy arguments provided does not match "
-                "number of hosts")
+        paths = self._format_per_host_args(
+            copy_args, (remote_file, local_file), "per-host copy arguments")
+        return [self.pool.spawn(
+            self._scp_recv, host_i, host,
+            paths[host_i][0], paths[host_i][1], recurse=recurse)
+                for host_i, host in enumerate(self.hosts)]
