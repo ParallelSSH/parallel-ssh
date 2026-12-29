@@ -28,6 +28,10 @@ from pssh.output import HostOutput
 
 class TestJoin(unittest.TestCase):
 
+    def test_join_ignores_output_without_a_client_or_exception(self):
+        client = BaseParallelSSHClient(['host'])
+        self.assertIsNone(client._join(HostOutput('host', None, None, None)))
+
     def test_timeout_keeps_failed_host_in_finished_output(self):
         client = BaseParallelSSHClient(['failed', 'pending'])
         failed = HostOutput('failed', None, None, None, exception=ValueError())
