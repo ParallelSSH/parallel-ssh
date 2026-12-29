@@ -260,7 +260,9 @@ This can be used to handle sets of commands that have finished and those that ha
 
 .. code-block:: python
 
-   output = client.run_command(..)
+   from pssh.exceptions import Timeout
+
+   output = client.run_command('hostname', stop_on_errors=False)
    try:
        client.join(output, timeout=5)
    except Timeout as ex:
@@ -270,17 +272,22 @@ This can be used to handle sets of commands that have finished and those that ha
    else:
        # No timeout, all commands finished within five seconds
        finished_output = output
-       unfinished_output = None
+       unfinished_output = []
    for host_out in finished_output:
+       if host_out.exception is not None:
+           print(host_out.host, host_out.exception)
+           continue
        for line in host_out.stdout:
            print(line)
-   if unfinished_output is not None:
-       <handle unfinished output>
+   for host_out in unfinished_output:
+       print(host_out.host, 'still running')
 
 
-In the above example, output is printed only for those commands which have completed within the five second timeout.
+The example reads output only from commands that finished within five seconds.
 
-Client code may choose to then join again only on the unfinished output if some commands have failed in order to gather remaining output.
+With ``stop_on_errors=False``, hosts that already failed are included in the
+finished output. Check ``host_out.exception`` before reading their streams.
+Only the unfinished output needs another ``join``.
 
 .. _partial-output:
 

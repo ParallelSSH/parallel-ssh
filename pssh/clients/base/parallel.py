@@ -377,7 +377,7 @@ class BaseParallelSSHClient(object):
             return
         client = host_out.client
         if client is None:
-            return
+            return host_out
         client.wait_finished(host_out, timeout=timeout)
         if consume_output:
             self._consume_output(host_out.stdout, host_out.stderr)
