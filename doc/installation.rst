@@ -16,7 +16,7 @@ Pip Install
 
    python -m pip install parallel-ssh
 
-If ``pip`` is not available on your Python platform, `see this installation guide <http://docs.python-guide.org/en/latest/starting/installation/>`_.
+If ``pip`` is missing, see the `pip installation guide <https://pip.pypa.io/en/stable/installation/>`_.
 
 From Source Dependencies
 -------------------------
@@ -30,9 +30,9 @@ For binary packages, see `Pip Install`_.
 ===============    =====================
 Dependency         Minimum Version
 ===============    =====================
-``ssh2-python``    per setup.py
-``ssh-python``     per setup.py
-``gevent``         per setup.py
+``ssh2-python``    1.2.0
+``ssh-python``     1.2.0
+``gevent``         1.3.0
 ===============    =====================
 
 
@@ -43,7 +43,7 @@ Building from Source
 
 .. code-block:: shell
 
-  git clone git@github.com:ParallelSSH/parallel-ssh.git
+  git clone https://github.com/ParallelSSH/parallel-ssh.git
   cd parallel-ssh
 
 To install from source run:
