@@ -61,6 +61,11 @@ class BaseParallelSSHClient(object):
                  _auth_thread_pool=True,
                  ):
         self.allow_agent = allow_agent
+        if pool_size is not None and pool_size < 1:
+            # A zero-size pool can never run a greenlet, so the first
+            # spawn would block forever rather than fail.
+            raise ValueError(
+                "pool_size must be at least 1, got %s" % (pool_size,))
         self.pool_size = pool_size
         self.pool = gevent.pool.Pool(size=self.pool_size)
         self._hosts = self._validate_hosts(hosts)
@@ -104,6 +109,13 @@ class BaseParallelSSHClient(object):
                 "For example: ['localhost'] not 'localhost'.")
         elif hasattr(_hosts, '__next__') or hasattr(_hosts, 'next'):
             _hosts = list(_hosts)
+        try:
+            iter(_hosts)
+        except TypeError:
+            raise TypeError(
+                "Hosts must be list or other iterable, got %s. "
+                "For example: ['localhost'] not 'localhost'."
+                % (type(_hosts).__name__,))
         return _hosts
 
     @property
@@ -113,6 +125,11 @@ class BaseParallelSSHClient(object):
     @hosts.setter
     def hosts(self, _hosts):
         _hosts = self._validate_hosts(_hosts)
+        # Reject a host list the existing host_config cannot cover
+        # before mutating anything, mirroring the constructor check;
+        # otherwise the mismatch only surfaces as an IndexError from
+        # _get_host_config on the next command.
+        self._check_host_config(_hosts)
         cur_vals = set(enumerate(self._hosts))
         new_vals = set(enumerate(_hosts))
         to_remove = cur_vals.difference(new_vals)
@@ -120,13 +137,13 @@ class BaseParallelSSHClient(object):
             self._host_clients.pop((i, host), None)
         self._hosts = _hosts
 
-    def _check_host_config(self):
+    def _check_host_config(self, hosts=None):
         if self.host_config is None:
             return
         if not isinstance(self.host_config, list):
             raise HostConfigError("Host configuration of type %s is invalid - valid types are List[HostConfig]",
                                   type(self.host_config))
-        host_len = len(self.hosts)
+        host_len = len(self.hosts if hosts is None else hosts)
         if host_len != len(self.host_config):
             raise ValueError(
                 "Host config entries must match number of hosts if provided. "
