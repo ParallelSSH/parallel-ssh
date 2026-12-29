@@ -18,7 +18,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any, Iterable, List, Optional, Sequence, Union
+from typing import TYPE_CHECKING, Any, Iterator, List, Optional, Sequence, Union
 
 from .single import SSHClient
 from ..common import _validate_pkey_path, _validate_pkey
@@ -36,13 +36,13 @@ logger = logging.getLogger(__name__)
 class ParallelSSHClient(BaseParallelSSHClient):
     """ssh-python based parallel client."""
 
-    def __init__(self, hosts: Iterable[str], user: Optional[str] = None,
+    def __init__(self, hosts: Union[Sequence[str], Iterator[str]], user: Optional[str] = None,
                  password: Optional[str] = None, port: int = 22,
                  pkey: Optional[Union[str, bytes]] = None,
                  cert_file: Optional[str] = None,
                  num_retries: int = DEFAULT_RETRIES, timeout: Optional[float] = None,
                  pool_size: int = 100,
-                 allow_agent: bool = True, host_config: Optional[Sequence[HostConfig]] = None,
+                 allow_agent: bool = True, host_config: Optional[List[HostConfig]] = None,
                  retry_delay: float = RETRY_DELAY,
                  forward_ssh_agent: bool = False,
                  gssapi_auth: bool = False,

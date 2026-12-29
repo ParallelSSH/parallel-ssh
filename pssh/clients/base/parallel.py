@@ -20,7 +20,7 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Optional, Sequence, Union
+from typing import TYPE_CHECKING, Any, Dict, Iterator, List, Optional, Sequence, Union
 
 import gevent.pool
 from gevent import joinall, spawn, Timeout as GTimeout
@@ -44,13 +44,13 @@ logger = logging.getLogger(__name__)
 class BaseParallelSSHClient(object):
     """Parallel client base class."""
 
-    def __init__(self, hosts: Iterable[str], user: Optional[str] = None,
+    def __init__(self, hosts: Union[Sequence[str], Iterator[str]], user: Optional[str] = None,
                  password: Optional[str] = None, port: Optional[int] = None,
                  pkey: Optional[Union[str, bytes]] = None,
                  allow_agent: bool = True,
                  num_retries: int = DEFAULT_RETRIES,
                  timeout: Optional[float] = 120, pool_size: int = 100,
-                 host_config: Optional[Sequence[HostConfig]] = None,
+                 host_config: Optional[List[HostConfig]] = None,
                  retry_delay: float = RETRY_DELAY,
                  identity_auth: bool = True,
                  ipv6_only: bool = False,
@@ -117,11 +117,11 @@ class BaseParallelSSHClient(object):
         return _hosts
 
     @property
-    def hosts(self) -> List[str]:
+    def hosts(self) -> Sequence[str]:
         return self._hosts
 
     @hosts.setter
-    def hosts(self, _hosts: Iterable[str]) -> None:
+    def hosts(self, _hosts: Union[Sequence[str], Iterator[str]]) -> None:
         _hosts = self._validate_hosts(_hosts)
         cur_vals = set(enumerate(self._hosts))
         new_vals = set(enumerate(_hosts))
@@ -338,7 +338,7 @@ class BaseParallelSSHClient(object):
         for _ in stderr:
             pass
 
-    def join(self, output: Optional[Sequence[HostOutput]] = None, consume_output: bool = False,
+    def join(self, output: Optional[List[HostOutput]] = None, consume_output: bool = False,
              timeout: Optional[float] = None) -> None:
         """Wait until all remote commands in output have finished.
         Does *not* block other commands from running in parallel.
