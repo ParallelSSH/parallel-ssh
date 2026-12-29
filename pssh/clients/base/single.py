@@ -29,7 +29,6 @@ from gevent.select import poll, POLLIN, POLLOUT
 from gevent.socket import SHUT_RDWR
 from ssh2.exceptions import AgentConnectionError, AgentListIdentitiesError, \
     AgentAuthenticationError, AgentGetIdentityError
-from ssh2.utils import find_eol
 
 from ..common import _validate_pkey, _validate_api
 from ..reader import ConcurrentRWBuffer
@@ -535,28 +534,21 @@ class BaseSSHClient(PollMixIn):
     def _read_output_buffer(self, _buffer, timeout=None):
         timer = GTimeout(seconds=timeout, exception=Timeout)
         remainder = b""
-        remainder_len = 0
         timer.start()
         try:
             for data in _buffer:
                 pos = 0
-                size = len(data)
-                while pos < size:
-                    linesep, new_line_pos = find_eol(data, pos)
-                    if linesep == -1:
+                while pos < len(data):
+                    end = data.find(b'\n', pos)
+                    if end == -1:
                         remainder += data[pos:]
-                        remainder_len = len(remainder)
                         break
-                    end_of_line = pos+linesep
-                    if remainder_len > 0:
-                        line = remainder + data[pos:end_of_line]
-                        remainder = b""
-                        remainder_len = 0
-                    else:
-                        line = data[pos:end_of_line]
-                    yield line
-                    pos += linesep + new_line_pos
-            if remainder_len > 0:
+                    # A CRLF pair may straddle two chunks.
+                    line = remainder + data[pos:end]
+                    remainder = b""
+                    yield line[:-1] if line.endswith(b'\r') else line
+                    pos = end + 1
+            if remainder:
                 # Finished reading without finding ending linesep
                 yield remainder
         finally:

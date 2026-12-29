@@ -22,6 +22,7 @@ from string import ascii_letters
 from gevent import spawn, sleep
 from gevent.queue import Queue
 
+from pssh.clients.base.single import BaseSSHClient
 from pssh.clients.reader import ConcurrentRWBuffer
 
 
@@ -85,3 +86,26 @@ class TestReaderBuffer(unittest.TestCase):
         self.buffer._buffer.seek(0)
         self.buffer.write(data)
         self.assertEqual(self.buffer.read(), data + data)
+
+
+class TestOutputLines(unittest.TestCase):
+
+    def setUp(self):
+        self.client = object.__new__(BaseSSHClient)
+        self.client.host = 'host'
+
+    def test_mixed_line_endings(self):
+        lines = self.client.read_output([b'100\n200\r\n'])
+        self.assertEqual(list(lines), [b'100', b'200'])
+
+    def test_line_endings_across_chunks(self):
+        data = 'café\nnext\r\nlast'.encode('utf-8')
+        for split in range(len(data) + 1):
+            with self.subTest(split=split):
+                lines = self.client.read_stderr([data[:split], data[split:]])
+                self.assertEqual(list(self.client.read_output_buffer(lines)),
+                                 ['café', 'next', 'last'])
+
+    def test_empty_lines_and_literal_carriage_returns(self):
+        lines = self.client.read_output([b'\n\r\nleft\rright\r\r\nend\r'])
+        self.assertEqual(list(lines), [b'', b'', b'left\rright\r', b'end\r'])
