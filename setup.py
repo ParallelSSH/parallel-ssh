@@ -31,12 +31,12 @@ setup(name='parallel-ssh',
       author_email='danst@tutanota.com',
       url="https://github.com/ParallelSSH/parallel-ssh",
       license='LGPL-2.1-only',
+      python_requires='>=3.8',
       packages=find_packages(
           '.', exclude=('embedded_server', 'embedded_server.*',
                         'tests', 'tests.*',
                         '*.tests', '*.tests.*')
       ),
-      python_requires='>=3.8',
       install_requires=[
           'gevent>=1.3.0', 'ssh2-python>=1.2.0', 'ssh-python>=1.2.0'],
       classifiers=[
