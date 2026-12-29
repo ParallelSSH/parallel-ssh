@@ -119,6 +119,10 @@ Standard output, aka ``stdout``, for a given :py:class:`HostOutput <pssh.output.
 
 Iterating over ``stdout`` will only end when the remote command has finished unless interrupted.
 
+Both ``stdout`` and ``stderr`` yield lines without their LF or CRLF endings.
+The two endings can be mixed in the same stream. For example, ``100\n200\r\n``
+yields ``'100'`` and ``'200'``. A final line without a newline is also returned.
+
 The ``read_timeout`` keyword argument to ``run_command`` may be used to cause reading to timeout if no output is received after the given number of seconds - see `join and output timeouts <advanced.html#join-and-output-timeouts>`_.
 
 ``stdout`` is a generator. To retrieve all of stdout can wrap it with list, per below.
