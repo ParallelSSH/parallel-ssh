@@ -187,7 +187,7 @@ Similarly, exit codes are available after ``client.join()`` without reading outp
   client.join()
 
   for host_output in output:
-      print(host_out.exit_code)
+      print(host_output.exit_code)
 
 :Output:
    .. code-block:: python
