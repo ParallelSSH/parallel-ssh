@@ -31,6 +31,7 @@ setup(name='parallel-ssh',
       author_email='danst@tutanota.com',
       url="https://github.com/ParallelSSH/parallel-ssh",
       license='LGPL-2.1-only',
+      python_requires='>=3.8',
       packages=find_packages(
           '.', exclude=('embedded_server', 'embedded_server.*',
                         'tests', 'tests.*',
