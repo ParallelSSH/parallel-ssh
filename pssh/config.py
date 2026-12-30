@@ -18,6 +18,8 @@
 
 """Host specific configuration."""
 
+import math
+
 from .exceptions import InvalidAPIUseError
 
 
@@ -202,3 +204,24 @@ class HostConfig(object):
             raise ValueError("Compress %s is not a bool", self.compress)
         if self.keyboard_interactive is not None and not isinstance(self.keyboard_interactive, bool):
             raise ValueError("keyboard_interactive %s is not a bool", self.keyboard_interactive)
+        # Range checks: type checks above accept bool as int and any
+        # magnitude, so port=0/70000, num_retries=-1 or timeout=nan were
+        # accepted here and only failed obscurely at connect time.
+        for _name, _port in (("Port", self.port), ("Proxy port", self.proxy_port)):
+            if _port is not None and (isinstance(_port, bool) or not 1 <= _port <= 65535):
+                raise ValueError("%s %s is not a valid port number" % (_name, _port))
+        if self.num_retries is not None and (
+                isinstance(self.num_retries, bool) or self.num_retries < 0):
+            raise ValueError("Num retries %s is not a non-negative integer" % (self.num_retries,))
+        if self.timeout is not None and (
+                isinstance(self.timeout, bool) or not math.isfinite(self.timeout)
+                or self.timeout <= 0):
+            raise ValueError("Timeout %s is not a positive number" % (self.timeout,))
+        if self.retry_delay is not None and (
+                isinstance(self.retry_delay, bool) or not math.isfinite(self.retry_delay)
+                or self.retry_delay < 0):
+            raise ValueError("Retry delay %s is not a non-negative number" % (self.retry_delay,))
+        if self.keepalive_seconds is not None and (
+                isinstance(self.keepalive_seconds, bool) or self.keepalive_seconds < 0):
+            raise ValueError(
+                "Keepalive seconds %s is not a non-negative integer" % (self.keepalive_seconds,))
