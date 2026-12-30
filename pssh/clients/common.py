@@ -26,8 +26,10 @@ logger = logging.getLogger('pssh')
 def _validate_pkey_path(pkey):
     if pkey is None:
         return
+    if not isinstance(pkey, (str, bytes)) or not pkey:
+        raise PKeyFileError("Private key file %s is not a valid path" % (pkey,))
     pkey = os.path.normpath(os.path.expanduser(pkey))
-    if not os.path.exists(pkey):
+    if not os.path.isfile(pkey):
         msg = "File %s does not exist. " \
               "Please use either absolute or relative to user directory " \
               "paths like '~/.ssh/my_key' for pkey parameter"
@@ -41,7 +43,11 @@ def _validate_pkey(pkey):
         return
     if isinstance(pkey, str):
         return _validate_pkey_path(pkey)
-    return pkey
+    if isinstance(pkey, bytes) and pkey:
+        # Raw private key data, not a path.
+        return pkey
+    raise PKeyFileError(
+        "Private key %r is not a file path or key data" % (pkey,))
 
 
 def _validate_api(keyboard_interactive, password):
