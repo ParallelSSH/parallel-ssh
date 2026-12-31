@@ -27,10 +27,16 @@ logger = logging.getLogger('pssh')
 def enable_logger(_logger, level=logging.INFO):
     """Enables logging to stdout for given logger"""
     _logger.setLevel(level)
+    # This logger prints its own records (below, or via a handler it
+    # already has); propagating them to a parent that was also enabled
+    # (pssh.host_logger -> pssh) printed each record twice.
+    _logger.propagate = False
+    # Exact type: FileHandler is a StreamHandler subclass, and counting it
+    # here made enabling a logger that only logs to a file a no-op.
     stream_handlers = [h for h in _logger.handlers
-                       if isinstance(h, logging.StreamHandler)]
+                       if type(h) is logging.StreamHandler]
     if stream_handlers:
-        logger.warning("Logger already has a StreamHandler attached")
+        _logger.warning("Logger already has a StreamHandler attached")
         return
     handler = logging.StreamHandler()
     host_log_format = logging.Formatter('%(asctime)s %(levelname)-8s %(name)-15s %(message)s')
