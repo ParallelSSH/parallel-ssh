@@ -61,3 +61,14 @@ class TestHostOutput(unittest.TestCase):
         self.assertEqual(exit_code, None)
         self.assertIsNone(host_out.stdout)
         self.assertIsNone(host_out.stderr)
+
+    def test_client_without_buffers_has_no_stdout_or_stderr(self):
+        # A client with no buffers (e.g. construction failed part-way)
+        # raised AttributeError, unlike exit_code which answers None.
+        class Client(object):
+            def get_exit_status(self, channel):
+                return 0
+
+        host_out = HostOutput('host', None, None, client=Client())
+        self.assertIsNone(host_out.stdout)
+        self.assertIsNone(host_out.stderr)

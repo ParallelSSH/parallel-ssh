@@ -105,7 +105,7 @@ class HostOutput(object):
 
     @property
     def stdout(self):
-        if not self.client:
+        if not self.client or not self.buffers or not self.buffers.stdout:
             return
         _stdout = self.client.read_output_buffer(
             self.client.read_output(self.buffers.stdout.rw_buffer, timeout=self.read_timeout),
@@ -114,7 +114,7 @@ class HostOutput(object):
 
     @property
     def stderr(self):
-        if not self.client:
+        if not self.client or not self.buffers or not self.buffers.stderr:
             return
         _stderr = self.client.read_output_buffer(
             self.client.read_stderr(self.buffers.stderr.rw_buffer, timeout=self.read_timeout),
