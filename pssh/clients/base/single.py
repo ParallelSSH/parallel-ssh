@@ -387,10 +387,13 @@ class BaseSSHClient(PollMixIn):
                 sleep(self.retry_delay)
                 return self._connect(host, port, retries=retries+1)
             error_type = ex.args[1] if len(ex.args) > 1 else ex.args[0]
+            # ConnectionError is the builtin (see pssh.exceptions), which
+            # does not printf-format extra args the way _PSSHError does:
+            # pass one formatted message, or str(ex) is the raw tuple.
             ex = ConnectionError(
-                "Error connecting to host '%s:%s' - %s - retry %s/%s",
-                host, port, str(error_type), retries,
-                self.num_retries,)
+                "Error connecting to host '%s:%s' - %s - retry %s/%s" % (
+                    host, port, str(error_type), retries,
+                    self.num_retries))
             raise ex
 
     def _identity_auth(self):

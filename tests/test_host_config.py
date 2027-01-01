@@ -112,3 +112,24 @@ class TestHostConfig(unittest.TestCase):
         self.assertRaises(ValueError, HostConfig, compress='')
         self.assertRaises(ValueError, HostConfig, password='fake', keyboard_interactive='')
         self.assertRaises(InvalidAPIUseError, HostConfig, keyboard_interactive=True)
+
+
+    def test_host_config_bad_entry_messages_are_formatted(self):
+        # These eight checks passed the value as a second ValueError arg,
+        # so str(exc) was the raw ("... %s ...", value) tuple.
+        cases = [
+            ({"cert_file": 1}, "Cert file 1 is not a string or bytes"),
+            ({"forward_ssh_agent": ""}, "Forward SSH agent  is not a bool"),
+            ({"gssapi_auth": ""}, "GSSAPI auth  is not a bool"),
+            ({"gssapi_server_identity": 1}, "GSSAPI server identity 1 is not a string"),
+            ({"gssapi_client_identity": 1}, "GSSAPI client identity 1 is not a string"),
+            ({"gssapi_delegate_credentials": ""},
+             "GSSAPI delegate credentials  is not a bool"),
+            ({"compress": ""}, "Compress  is not a bool"),
+            ({"password": "x", "keyboard_interactive": ""},
+             "keyboard_interactive  is not a bool"),
+        ]
+        for kwargs, message in cases:
+            with self.assertRaises(ValueError) as caught:
+                HostConfig(**kwargs)
+            self.assertEqual(str(caught.exception), message)
